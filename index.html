@@ -523,7 +523,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '59';
+const APP_VERSION = '60';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -2177,6 +2177,7 @@ function openSettings(from) {
     const shot = lead ? ios.sec('Shot O\'clock', !st ? ios.row(T.socErr || 'Loading…', { cls: 'muted' }) :
       ios.row('Schedule tab', { val: set.scheduleTabOverride || 'Auto', sel: ios.sel('sSched', [['', 'Auto']].concat((set.scheduleTabs || []).map(t => [t, t])), set.scheduleTabOverride || '') }) +
       ios.row('Breaks per shift', { val: mb || 'Auto (' + st.maxBreaks + ')', sel: ios.sel('sMb', [['', 'Auto'], ['1', '1 break'], ['2', '2 breaks']], mb) }) +
+      ios.row('Create Timesheet from Roster', { id: 'sBuild', cls: 'blue' }) +
       ios.row('Refresh Partners', { id: 'sPartners', cls: 'blue' }) +
       ios.row('Sync with Timesheet', { id: 'sSync', cls: 'blue' }) +
       ios.row('Return all radios to base', { id: 'sRadios', cls: 'blue' }) +
@@ -2243,6 +2244,10 @@ function openSettings(from) {
         .catch(err => { toast(String((err && err.message) || 'Could not change notifications.'), 6000); redraw(); });
     });
 
+    // 12/1 (server BUILD 55): one schedule tab per show day on the Master Timesheet, from the roster tab.
+    on('sBuild', () => ask('Create Timesheet from Roster?', 'Makes a staff schedule tab on the Master Timesheet for every show day on the roster tab: one column per team (Breakers, Directionals and Spec Ops solo, everyone else in pairs), positions and two breaks filled in, and a name list to copy into the Partners row. Days that already have a schedule are left alone.', 'Create', 'dark',
+      () => { const p = socRun('api_createSchedules', 'Building the schedules…', undefined, 'sBuild');
+        if (p && p.then) p.then(r => { if (r && r.error) toast(/unknown call/i.test(r.error) ? 'Needs the new server. Nothing changed yet.' : r.error, 6000); }); }));
     on('sPartners', () => socRun('api_refreshSchedule', 'Refreshing partners…', undefined, 'sPartners'));
     on('sSync', () => ask('Sync with Timesheet?', 'Writes every punch of this show onto the Master Timesheet. Anything it overwrites is kept as a note on that cell.', 'Sync', 'dark',
       () => socRun('api_syncTimesheet', 'Writing to the Master Timesheet…', undefined, 'sSync')));
