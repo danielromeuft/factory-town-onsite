@@ -523,7 +523,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '60';
+const APP_VERSION = '61';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -2147,6 +2147,31 @@ function openSettings(from) {
   };
   const fmtWhen = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
 
+  // TCP audit (v61, server BUILD 57): Audit Today's Hours, its progress, and the people to fix in TCP.
+  const AUDIT_WORD = { done: 'Checked', red: 'TCP Inactive', manual: 'Check by hand', skip: 'Not checked', wait: 'Waiting', sent: 'Checking' };
+  const auditRows = st => {
+    const a = st.audit, c = (a && a.counts) || {};
+    const checked = a ? a.total - (c.wait || 0) - (c.sent || 0) : 0;
+    const sub = !a ? 'Checks every punch of the night against TCP on the base laptop' : a.running
+      ? a.label + ': ' + checked + ' of ' + a.total + ' checked' + (a.mode === 'watch' ? ' · watch mode' : '') + ' · tap to stop'
+      : a.label + ': ' + a.total + ' checked ' + fmtWhen(a.at) + (a.issues.length ? '' : ' · all good');
+    let out = ios.row(a && a.running ? 'Auditing Hours…' : 'Audit Today\'s Hours', { id: 'sAudit', cls: a && a.running ? 'red' : 'blue', sub: sub });
+    if (a && a.issues.length) {
+      out += ios.row('To fix in TCP', { id: 'sAuditList', val: String(a.issues.length), vcol: 'var(--red)', chev: true });
+      if (T.auditOpen) out += a.issues.map(x => ios.row(x.name, { sub: x.msg, val: AUDIT_WORD[x.st] || '', vcol: x.st === 'done' ? '#a16207' : 'var(--red)' })).join('');
+    }
+    return out;
+  };
+  let auditTimer = 0;
+  const auditPoll = () => {
+    clearTimeout(auditTimer);
+    if (!T.soc || !T.soc.audit || !T.soc.audit.running) return;
+    auditTimer = setTimeout(() => {
+      if (!$('#setSheet')) return;
+      callSoc('api_auditStatus').then(r => { if (r && r.audit !== undefined && T.soc) { T.soc.audit = r.audit; redraw(); } auditPoll(); }).catch(auditPoll);
+    }, 8000);
+  };
+
   const draw = () => {
     if ($('#setSheet')) T.y = $('#setSheet').scrollTop;   // keep the spot across redraws
     const info = T.info, st = T.soc, set = (st && st.settings) || {}, ps = pushState(), tcp = T.tcp, tsum = st && st.tcp;
@@ -2177,9 +2202,9 @@ function openSettings(from) {
     const shot = lead ? ios.sec('Shot O\'clock', !st ? ios.row(T.socErr || 'Loading…', { cls: 'muted' }) :
       ios.row('Schedule tab', { val: set.scheduleTabOverride || 'Auto', sel: ios.sel('sSched', [['', 'Auto']].concat((set.scheduleTabs || []).map(t => [t, t])), set.scheduleTabOverride || '') }) +
       ios.row('Breaks per shift', { val: mb || 'Auto (' + st.maxBreaks + ')', sel: ios.sel('sMb', [['', 'Auto'], ['1', '1 break'], ['2', '2 breaks']], mb) }) +
-      ios.row('Create Timesheet from Roster', { id: 'sBuild', cls: 'blue' }) +
       ios.row('Refresh Partners', { id: 'sPartners', cls: 'blue' }) +
       ios.row('Sync with Timesheet', { id: 'sSync', cls: 'blue' }) +
+      auditRows(st) +
       ios.row('Return all radios to base', { id: 'sRadios', cls: 'blue' }) +
       ios.row('Return all scanners to base', { id: 'sScanners', cls: 'blue' }) +
       (set.signOutBtn !== false ? ios.row('Send Sign Out Sheet', { id: 'sSignOut', cls: 'blue' }) : '') +
@@ -2209,6 +2234,7 @@ function openSettings(from) {
       event + shot + switches + sheets + about + dev + account + '</div></div>';
     const sh = $('#setSheet'); sh.scrollTop = T.y || 0; sh.onscroll = () => { T.y = sh.scrollTop; };   // 11/17: no jump to the top on redraw
     wire();
+    if (!auditTimer) auditPoll();
   };
 
   const wire = () => {
@@ -2244,10 +2270,17 @@ function openSettings(from) {
         .catch(err => { toast(String((err && err.message) || 'Could not change notifications.'), 6000); redraw(); });
     });
 
-    // 12/1 (server BUILD 55): one schedule tab per show day on the Master Timesheet, from the roster tab.
-    on('sBuild', () => ask('Create Timesheet from Roster?', 'Makes a staff schedule tab on the Master Timesheet for every show day on the roster tab: one column per team (Breakers, Directionals and Spec Ops solo, everyone else in pairs), positions and two breaks filled in, and a name list to copy into the Partners row. Days that already have a schedule are left alone.', 'Create', 'dark',
-      () => { const p = socRun('api_createSchedules', 'Building the schedules…', undefined, 'sBuild');
-        if (p && p.then) p.then(r => { if (r && r.error) toast(/unknown call/i.test(r.error) ? 'Needs the new server. Nothing changed yet.' : r.error, 6000); }); }));
+    // v61: Create Timesheet from Roster moved to Developer Settings (Daniel 12/2).
+    on('sAudit', () => {
+      const a = T.soc && T.soc.audit;
+      if (a && a.running) return ask('Stop the audit?', 'People not checked yet stay as they are. The person being checked right now finishes first.', 'Stop', 'red',
+        () => { auditTimer = 0; socRun('api_auditStop', 'Stopping…', undefined, 'sAudit'); });
+      const day = ((T.soc.days || []).find(d => d.key === T.soc.activeDay) || {}).label || 'tonight';
+      ask('Audit ' + day + '?', 'The base laptop logs each person on to TCP, one at a time, and compares their hours with Shot O\'clock. Within 10 minutes turns pale green, more than 10 minutes off turns yellow with a note of what TCP shows, a missed punch turns orange, a badge TCP will not take turns red. Punches already colored are left alone. Then it syncs the Master Timesheet. Punches still go first.', 'Audit', 'dark',
+        () => { auditTimer = 0; const p = socRun('api_auditStart', 'Starting the audit…', undefined, 'sAudit');
+          if (p && p.then) p.then(r => { if (r && r.error) toast(/unknown call/i.test(r.error) ? 'Needs the new server. Nothing changed yet.' : r.error, 6000); }); });
+    });
+    on('sAuditList', () => { T.auditOpen = !T.auditOpen; draw(); });
     on('sPartners', () => socRun('api_refreshSchedule', 'Refreshing partners…', undefined, 'sPartners'));
     on('sSync', () => ask('Sync with Timesheet?', 'Writes every punch of this show onto the Master Timesheet. Anything it overwrites is kept as a note on that cell.', 'Sync', 'dark',
       () => socRun('api_syncTimesheet', 'Writing to the Master Timesheet…', undefined, 'sSync')));
@@ -2305,6 +2338,10 @@ function openDeveloper(back, T) {
       ios.row('Sign Out Sheet', { tog: 'dSO', on: so, off: !soc }),
       'Sign Out Sheet shows or hides Send Sign Out Sheet on every device. The rest are this device only.') +
     (tm ? ios.sec('Test mode', ios.row('Reset the sample data', { id: 'dTestReset', cls: 'blue' }), 'Shot O\'clock manager code in test mode: 123456.') : '') +
+    (soc ? ios.sec('Shot O\'clock',
+      ios.row('Create Timesheet from Roster', { id: 'dBuild', cls: 'blue' }) +
+      ios.row('Audit Hours in Watch Mode', { id: 'dAuditWatch', cls: 'blue', sub: 'Logs each person on to TCP and waits until you Log Off by hand' }),
+      'Moved here from Settings (v61).') : '') +
     ios.sec('ID scan stats', stats + ios.row('Reset ID scan stats', { id: 'dStatsReset', cls: 'red' })) +
     ios.sec('Flags', ios.row('Hide Flags', { id: 'dFlagsRemove', cls: 'red' }) + ios.row('Delete Flags', { id: 'dFlagsWipe', cls: 'red' }),
       'Hide keeps the rows on the sheet. Delete empties the page.') +
@@ -2341,6 +2378,20 @@ function openDeveloper(back, T) {
     try { ['shotMockDb4', 'shotServerTest', 'shotPendingTest'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
     wb = null; if (mode !== 'home') { mode = 'home'; } render(); toast('Sample data reset.');
   });
+  // v61: moved from Settings > Shot O'clock (Daniel 12/2).
+  const devRun = (fn, text, id, ...args) => {
+    if (tm) return toast('Test mode: the live show was not changed.');
+    const b = $('#' + id); if (b) { b.disabled = true; const l = b.querySelector('.l'); if (l) l.textContent = text; }
+    return callSoc(fn, ...args).then(r => {
+      if (r && r.state) T.soc = r.state;
+      toast((r && (r.msg || r.error)) ? (/unknown call/i.test(r.error || '') ? 'Needs the new server. Nothing changed yet.' : (r.msg || r.error)) : 'Done.', 6000);
+      if ($('#devSheet')) again();
+    }).catch(() => { toast('No connection. Try again.'); if ($('#devSheet')) again(); });
+  };
+  if ($('#dBuild')) $('#dBuild').onclick = () => ask('Create Timesheet from Roster?', 'Makes a staff schedule tab on the Master Timesheet for every show day on the roster tab: one column per team (Breakers, Directionals and Spec Ops solo, everyone else in pairs), positions and two breaks filled in, and a name list to copy in. A day that already has a tab is left alone.', 'Create', 'dark',
+    () => devRun('api_createSchedules', 'Building the schedules…', 'dBuild'));
+  if ($('#dAuditWatch')) $('#dAuditWatch').onclick = () => ask('Audit in watch mode?', 'The base laptop logs each person on to their TCP dashboard and stops there. Check their hours, then press Log Off in TCP; the next person comes up. Hours it can read are still compared and colored.', 'Start', 'dark',
+    () => devRun('api_auditStart', 'Starting…', 'dAuditWatch', (soc && soc.activeDay) || '', 'watch'));
   $('#dStatsReset').onclick = () => ask('Reset ID scan stats?', 'The counts on this device start again from zero.', 'Reset', 'red', () => { store.set(ID_STATS, null); again(); });
   // Hide Flags / Delete Flags (11/17): This Event or All Events, then the server says how many, confirm with that number, then do it.
   const flagsClear = (how, scope) => {
