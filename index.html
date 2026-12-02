@@ -523,7 +523,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '61';
+const APP_VERSION = '62';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -2192,10 +2192,18 @@ function openSettings(from) {
       (lead ? ios.row('Refresh Event', { id: 'sRoster', cls: 'blue' }) : ''),
       st && st.dayBlocked ? esc(st.dayBlocked) : '');
 
-    const switches = ios.sec('',
-      (lead ? ios.row('TCP Bridge', { sub: tcpSub, tog: 'sTcp', on: !!(tcp && tcp.on), off: !tcp || !tcp.ok || (!tcp.on && !tcp.allowed) }) : '') +
-      (lead && probs.length ? ios.row('Check in TCP', { id: 'sProbs', val: String(probs.length), vcol: 'var(--red)', chev: true }) +
+    // v62 (Daniel 12/2): TCP rows in their own "TCP" section (bridge, problems, audit), then "Assignments" (radios, scanners,
+    // placements), then Notifications on its own.
+    const tcpSec = lead ? ios.sec('TCP',
+      ios.row('TCP Bridge', { sub: tcpSub, tog: 'sTcp', on: !!(tcp && tcp.on), off: !tcp || !tcp.ok || (!tcp.on && !tcp.allowed) }) +
+      (probs.length ? ios.row('Check in TCP', { id: 'sProbs', val: String(probs.length), vcol: 'var(--red)', chev: true }) +
         (T.probs ? probs.map(p => ios.row(p.name + ' · ' + p.button, { sub: fmtWhen(p.time) + (p.detail ? ' · ' + p.detail : ''), val: p.status, vcol: 'var(--red)' })).join('') : '') : '') +
+      (st ? auditRows(st) : '')) : '';
+    const assign = lead && st ? ios.sec('Assignments',
+      ios.row('Return all radios to base', { id: 'sRadios', cls: 'blue' }) +
+      ios.row('Return all scanners to base', { id: 'sScanners', cls: 'blue' }) +
+      ios.row('Clear all placements', { id: 'sClear', cls: 'red' })) : '';
+    const switches = ios.sec('',
       ios.row('Notifications', { tog: 'sPush', on: ps === 'on', off: ps === 'none' || ps === 'blocked',
         sub: ps === 'none' ? 'Open OnSite from its Home Screen icon' : ps === 'blocked' ? 'Turned off in this device\'s settings' : '' }));
 
@@ -2204,12 +2212,8 @@ function openSettings(from) {
       ios.row('Breaks per shift', { val: mb || 'Auto (' + st.maxBreaks + ')', sel: ios.sel('sMb', [['', 'Auto'], ['1', '1 break'], ['2', '2 breaks']], mb) }) +
       ios.row('Refresh Partners', { id: 'sPartners', cls: 'blue' }) +
       ios.row('Sync with Timesheet', { id: 'sSync', cls: 'blue' }) +
-      auditRows(st) +
-      ios.row('Return all radios to base', { id: 'sRadios', cls: 'blue' }) +
-      ios.row('Return all scanners to base', { id: 'sScanners', cls: 'blue' }) +
       (set.signOutBtn !== false ? ios.row('Send Sign Out Sheet', { id: 'sSignOut', cls: 'blue' }) : '') +
-      (lastDay && !st.closedOut ? ios.row('Close Out ' + ((st.event || {}).name || 'Show'), { id: 'sClose', cls: 'blue' }) : '') +
-      ios.row('Clear all placements', { id: 'sClear', cls: 'red' }),
+      (lastDay && !st.closedOut ? ios.row('Close Out ' + ((st.event || {}).name || 'Show'), { id: 'sClose', cls: 'blue' }) : ''),
       test ? 'Test mode: these show the live show and do not change it.'
         : st && st.closedOut ? 'Closed out. Refresh Event when the next show is on the Master Timesheet.'
         : st && (st.unmatched || []).length ? 'No break ring for: ' + esc(st.unmatched.join(', ')) + '. Use roster first names in the schedule.' : '') : '';
@@ -2231,7 +2235,7 @@ function openSettings(from) {
 
     $('#modal').innerHTML = '<div class="overlay" id="ov"><div class="sheet ios-sheet" id="setSheet">' +
       '<button class="close" id="mx">' + I.x + '</button><div class="mname">Settings</div>' +
-      event + shot + switches + sheets + about + dev + account + '</div></div>';
+      event + shot + tcpSec + assign + switches + sheets + about + dev + account + '</div></div>';
     const sh = $('#setSheet'); sh.scrollTop = T.y || 0; sh.onscroll = () => { T.y = sh.scrollTop; };   // 11/17: no jump to the top on redraw
     wire();
     if (!auditTimer) auditPoll();
