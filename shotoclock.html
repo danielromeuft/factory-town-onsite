@@ -645,6 +645,14 @@ const blankScanners = () => SCANNER_NAMES.map(n => ({ name: n, person: '', since
 const radioCount = n => Number((String(n).match(/\((\d+)\)\s*$/) || [0, 1])[1]);
 
 /** Display only: "JOHN SMITH" or "john smith" shows as "John Smith". The sheets keep the names as typed. */
+/* Daniel 12/2: screens show the preferred name, nickname + last name ("Jade Quinones", "Okami Reyes", "Aria Rubino").
+ * p.name stays the legal FULL NAME for everything sent to the server (photos, edits, the timesheet, TCP). */
+function showName(p) {
+  const parts = String(p.name || '').replace(/\([^)]*\)/g, ' ').trim().split(/\s+/).filter(Boolean);
+  const nick = String(p.first || '').replace(/\([^)]*\)/g, ' ').replace(/\s+[A-Za-z]\.?$/, '').trim();
+  if (!nick || parts.length < 2 || nick.toLowerCase() === parts[0].toLowerCase()) return p.name;
+  return nick + ' ' + parts[parts.length - 1];
+}
 const cap = s => String(s ?? '').toLowerCase().replace(/(^|[\s\-('’/&.])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 /** Team badge: numbers as is; a named column like "GS Container" shows "GS". */
 function badge(num) {
@@ -764,7 +772,7 @@ function V(raw) {
   const now = Date.now();
   st.people.forEach(p => { p.shifts = p.shifts || []; const c = curShift(p, now); p.t = c.t; p.night = c.night; p.tcp = c.tcp || {}; });
   if (raw) return st;   // names exactly as on the sheets (Edit Partners writes these back)
-  st.people.forEach(p => { p.name = cap(p.name); p.first = cap(p.first); });
+  st.people.forEach(p => { p.name = cap(p.name); p.first = cap(p.first); p.show = showName(p); });
   (st.pairs || []).forEach(p => { p.label = cap(p.label); (p.members || []).forEach(m => { m.n = cap(m.n); }); });
   st.unmatched = (st.unmatched || []).map(cap);
   return st;
@@ -988,14 +996,14 @@ function renderTime(st) {
   const q = S.q.trim().toLowerCase();
   const off = offTonight(st, now), hidden = Object.keys(off).length;
   const hid = st.hidden || {};   // hidden by a lead (No-show, Dropped out, Other): off the list and the counts, listed under Hidden
-  const people = st.people.filter(p => !hid[p.id] && (!off[p.id] || (q && p.name.toLowerCase().includes(q))))
+  const people = st.people.filter(p => !hid[p.id] && (!off[p.id] || (q && (p.name + ' ' + (p.show || '')).toLowerCase().includes(q))))
     .sort((a, b) => (a.first || a.name).localeCompare(b.first || b.name) || a.name.localeCompare(b.name));
   const cls = p => { const s = statusOf(p.t); return s === 'break' && lateMinutes(p.t, now) >= graceMin() ? 'late' : s; };
   const counts = { all: people.length, none: 0, in: 0, break: 0, out: 0 };
   people.forEach(p => { const s = statusOf(p.t); counts[s]++; });
   const F = [['all','All'],['none','Not In'],['in','In'],['break','Break'],['out','Out']];
   $('#fchips').innerHTML = F.map(([k, l]) => `<button class="fchip ${S.filter === k ? 'on' : ''}" data-f="${k}">${l}<b>${counts[k]}</b></button>`).join('');
-  const list = people.filter(p => (S.filter === 'all' || statusOf(p.t) === S.filter) && (!q || p.name.toLowerCase().includes(q)));
+  const list = people.filter(p => (S.filter === 'all' || statusOf(p.t) === S.filter) && (!q || (p.name + ' ' + (p.show || '')).toLowerCase().includes(q)));
   const g = $('#pgrid');
   if (!st.people.length) {
     g.innerHTML = `<div class="empty"><b>No roster loaded yet.</b><br>Tap the gear at the top right, then <b>Refresh Event</b>.</div>`;
@@ -1020,8 +1028,8 @@ function renderTime(st) {
     const due = s === 'in' ? schedDue(st, p) : 0;
     const ring = s === 'break' ? ` bring" data-bd="${+dueAt(p.t)}` : due ? `" data-due="${due}" data-sub="${esc(sub)}` : '';
     if (off[p.id] && s === 'none') sub = 'Not on tonight\'s schedule';
-    return `<button class="pill hasav ${c === 'none' ? '' : c}${ring}" data-id="${esc(p.id)}"><span class="avi">${esc(initials(p.name))}</span>${avImg(p, 'av', 160)}<span class="nm fit">${esc(p.name)}</span><span class="st fit${ret ? ' ' + ret : ''}">${esc(sub)}</span></button>`;
-  }).join('') + offNote + (S.filter === 'all' || q ? hiddenHtml({ people: st.people.filter(p => !q || p.name.toLowerCase().includes(q)), hidden: hid }) : '');
+    return `<button class="pill hasav ${c === 'none' ? '' : c}${ring}" data-id="${esc(p.id)}"><span class="avi">${esc(initials(p.show || p.name))}</span>${avImg(p, 'av', 160)}<span class="nm fit">${esc(p.show || p.name)}</span><span class="st fit${ret ? ' ' + ret : ''}">${esc(sub)}</span></button>`;
+  }).join('') + offNote + (S.filter === 'all' || q ? hiddenHtml({ people: st.people.filter(p => !q || (p.name + ' ' + (p.show || '')).toLowerCase().includes(q)), hidden: hid }) : '');
   updatePillRings();
 }
 function breakSub(t, now) {
@@ -1089,7 +1097,7 @@ function renderModal() {
   const t = p.t, s = statusOf(t), now = Date.now(), max = V().maxBreaks != null ? V().maxBreaks : 1;   // 0 on an orientation day
   let body = '';
   const close = `<button class="close" data-act="close" aria-label="Close">${I.x}</button>`;
-  const head = sub => `${avImg(p, 'mav', 320)}<div class="mname fit">${esc(p.name)}</div><div class="msub">${sub}</div>`;
+  const head = sub => `${avImg(p, 'mav', 320)}<div class="mname fit">${esc(p.show || p.name)}</div><div class="msub">${sub}</div>`;
 
   if (m.step === 'where') {
     armIdle(60000);
@@ -1169,7 +1177,7 @@ function renderModal() {
       + (m.err ? `<div class="err">${esc(m.err)}</div>` : '')
       // Clear all times: the shift is saved with no punches at all (manager edit, written to the Edit Log).
       + (m.confirmClear
-        ? `<div class="warn"><div class="l">Clear every time?</div><div class="t">${esc(p.name)} will have no punches for this night. The change is written to the Edit Log.</div></div><div class="row2"><button class="big red" data-act="clearAllYes">${I.x}Yes, clear all times</button><button class="big ghost" data-act="clearAllNo">Keep them</button></div>`
+        ? `<div class="warn"><div class="l">Clear every time?</div><div class="t">${esc(p.show || p.name)} will have no punches for this night. The change is written to the Edit Log.</div></div><div class="row2"><button class="big red" data-act="clearAllYes">${I.x}Yes, clear all times</button><button class="big ghost" data-act="clearAllNo">Keep them</button></div>`
         : (!m.clockingOut && TIME_COLS.some(k => draft[k]) ? `<button class="linkbtn" data-act="clearAll">Clear all times (no punches)</button>` : ''))
       + `<div class="row2"><button class="big ${m.clockingOut ? 'pink' : 'blue'}" data-act="saveEdit">${I.check}${m.clockingOut ? 'Save & Clock Out' : 'Save Times'}</button><button class="big ghost" data-act="close">Cancel</button></div>`;
   }
@@ -1246,7 +1254,7 @@ function showDone(action, ts, lateBy, p, plan) {
       : badge('green', I.check) + `<h2>Welcome back</h2><div class="dtime">${fmtT(ts)}</div><div class="dt">Back from break on time.</div>`;
   }
   if (action === 'out' || action === 'editOut') html = badge('green', I.check) + `<h2>You're clocked out</h2><div class="dtime">${fmtT(ts)}</div><div class="dt">Thanks for tonight, ${esc(p.first || p.name)}!</div>`;
-  if (action === 'saved') html = badge('green', I.check) + `<h2>Times saved</h2><div class="dt">${esc(p.name)}</div>`;
+  if (action === 'saved') html = badge('green', I.check) + `<h2>Times saved</h2><div class="dt">${esc(p.show || p.name)}</div>`;
   if (plan) { go('where', { done: { html }, plan }); return; }   // back from break: where do they go now?
   go('done', { done: { html } });
 }
@@ -1827,14 +1835,14 @@ function renderKit(st, k) {
   let order = holders.concat(rest);
   const hold = S.kitHold && S.kitHold.k === k.key && Date.now() < S.kitHold.until ? S.kitHold : null;
   if (hold) { const at = {}; hold.ids.forEach((id, i) => { at[id] = i; }); const pos = p => (p.id in at ? at[p.id] : 1e6); order = order.slice().sort((a, b) => pos(a) - pos(b)); }
-  const shown = order.filter(p => !q || p.name.toLowerCase().includes(q));
+  const shown = order.filter(p => !q || (p.name + ' ' + (p.show || '')).toLowerCase().includes(q));
   const clockedIn = p => { const s = statusOf(p.t || {}); return s === 'in' || s === 'break'; };
   const cards = shown.map(p => {
     const mine = held[p.id] || [];
     const num = teamNum[p.id], lead = /lead/i.test(p.group || '');
     const b = num ? esc(badge(num)) : lead ? 'L' : '•';
     return `<div class="rcard pcard ${hold && hold.to === p.id ? 'landed' : ''} ${mine.length ? 'held' : ''} ${!mine.length && !clockedIn(p) ? 'dim' : ''} ${S.selKey ? 'armed' : ''}" data-drop="person:${esc(p.id)}">
-      <div class="rhead"><span class="pb ${lead && !num ? 'lead' : ''}">${b}</span><span class="rn fit">${esc(p.name)}</span>${mine.length > 1 ? `<span class="pcount">${mine.length}</span>` : ''}</div>
+      <div class="rhead"><span class="pb ${lead && !num ? 'lead' : ''}">${b}</span><span class="rn fit">${esc(p.show || p.name)}</span>${mine.length > 1 ? `<span class="pcount">${mine.length}</span>` : ''}</div>
       ${mine.map(r => `<div class="hold">${devChip(k, r)}<button class="rx" data-rret="${esc(r.name)}" aria-label="Return ${esc(r.name)} to base">${I.x}</button></div>
         <div class="since">Out since ${r.since ? fmtT(r.since) : ''}</div>`).join('')}
     </div>`;
@@ -2092,7 +2100,7 @@ function openHide(id) {
   const h = { why: '', note: '' };
   const draw = () => {
     const ready = h.why && (h.why !== 'Other' || h.note.trim());
-    popOpen(`<div class="mname">${esc(p.name)}</div><div class="msub">Hide from the clock-in page. Why are they not here?</div>
+    popOpen(`<div class="mname">${esc(p.show || p.name)}</div><div class="msub">Hide from the clock-in page. Why are they not here?</div>
       <div class="hwhy">${HIDE_WHY.map(w => `<button class="${h.why === w ? 'on' : ''}" data-pact="why" data-why="${w}">${w}</button>`).join('')}</div>
       <label class="hnote"><input id="hideNote" type="text" maxlength="200" placeholder="${h.why === 'Other' ? 'Description (required)' : 'Description (optional)'}" value="${esc(h.note)}" autocomplete="off"></label>
       <button class="big red" data-pact="hide" id="hideGo" ${ready ? '' : 'disabled'}>Hide ${esc(p.first || p.name)}</button>
@@ -2104,7 +2112,7 @@ function openHide(id) {
           if (h.why === 'Other' && !h.note.trim()) return toast('Add a description for Other.', true);
           popClose();
           queue({ type: 'hide', id: p.id, why: h.why, note: h.note.trim() });
-          renderAll(); toast(p.name + ' hidden: ' + h.why);
+          renderAll(); toast((p.show || p.name) + ' hidden: ' + h.why);
         }
       });
     const inp = $('#hideNote');
@@ -2115,9 +2123,9 @@ function openHide(id) {
 function openHidden(id) {
   const st = V(), p = st.people.find(x => x.id === id), h = (st.hidden || {})[id];
   if (!p || !h) return;
-  popOpen(`<div class="mname">${esc(p.name)}</div><div class="msub">Hidden · <b>${esc(h.why)}</b>${h.note ? ' · ' + esc(h.note) : ''}<br>${h.by ? 'By ' + esc(h.by) + ' · ' : ''}${fmtDT(h.at)}</div>
+  popOpen(`<div class="mname">${esc(p.show || p.name)}</div><div class="msub">Hidden · <b>${esc(h.why)}</b>${h.note ? ' · ' + esc(h.note) : ''}<br>${h.by ? 'By ' + esc(h.by) + ' · ' : ''}${fmtDT(h.at)}</div>
     ${VIEW_ONLY ? '' : `<button class="big green" data-pact="unhide">Unhide ${esc(p.first || p.name)}</button><div class="psub">Puts them back on the clock-in list.</div>`}`,
-    act => { if (act === 'unhide') { popClose(); queue({ type: 'unhide', id: id }); renderAll(); toast(p.name + ' is back on the list'); } });
+    act => { if (act === 'unhide') { popClose(); queue({ type: 'unhide', id: id }); renderAll(); toast((p.show || p.name) + ' is back on the list'); } });
 }
 /** The Hidden list under the clock-in grid. */
 function hiddenHtml(st) {
@@ -2126,7 +2134,7 @@ function hiddenHtml(st) {
   if (!list.length) return '';
   return `<div class="hidsec"><div class="hidh">Hidden<b>${list.length}</b></div>${list.map(p => {
     const h = hid[p.id];
-    return `<button class="hrow" data-hid="${esc(p.id)}"><span class="hn fit">${esc(p.name)}</span><span class="hw">${esc(h.why)}${h.note ? ' · ' + esc(h.note) : ''}</span></button>`;
+    return `<button class="hrow" data-hid="${esc(p.id)}"><span class="hn fit">${esc(p.show || p.name)}</span><span class="hw">${esc(h.why)}${h.note ? ' · ' + esc(h.note) : ''}</span></button>`;
   }).join('')}</div>`;
 }
 // Long-press (0.6 s) on a person pill opens Hide. The tap that follows is swallowed.
@@ -2155,9 +2163,9 @@ function openPhoto(id) {
   if (!u && VIEW_ONLY) return;
   S.pop = { onAct: act => { if (act === 'edit') pickPhoto(id); } };
   $('#modalRoot').innerHTML = `<div class="overlay bigavov" data-pact="close"><div class="bigavbox"><div class="bigavwrap">`
-    + (u ? `<img class="bigav" src="${esc(u)}" alt="" referrerpolicy="no-referrer" draggable="false">` : `<div class="bigav bigavi">${esc(initials(p.name))}</div>`)
+    + (u ? `<img class="bigav" src="${esc(u)}" alt="" referrerpolicy="no-referrer" draggable="false">` : `<div class="bigav bigavi">${esc(initials(p.show || p.name))}</div>`)
     + (VIEW_ONLY ? '' : `<button class="bigaved" data-pact="edit" aria-label="Take a new photo">${I.pencil}</button>`)
-    + `</div><div class="bigavn">${esc(p.name)}</div>`
+    + `</div><div class="bigavn">${esc(p.show || p.name)}</div>`
     + (VIEW_ONLY ? '' : `<div class="bigavh">${u ? 'Tap the pencil for a new photo' : 'No photo yet. Tap the pencil to take one'}</div>`)
     + `</div></div>`;
 }
@@ -2185,7 +2193,7 @@ function openCrop(id, file) {
       else if (act === 'retake') { done(); pickPhoto(id); }
       else if (act === 'save') saveCrop(p, img, view, btn, done);
     } };
-    $('#modalRoot').innerHTML = `<div class="overlay cropov"><div class="croph">${esc(p.name)}</div><div class="crops">Drag to move, pinch or slide to zoom</div>`
+    $('#modalRoot').innerHTML = `<div class="overlay cropov"><div class="croph">${esc(p.show || p.name)}</div><div class="crops">Drag to move, pinch or slide to zoom</div>`
       + `<div class="cropst"><img alt="" draggable="false"><div class="cropmask"></div></div>`
       + `<input class="cropzoom" type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom">`
       + `<div class="cropbtns"><button class="big ghost" data-pact="retake">Retake</button><button class="big green" data-pact="save">Save photo</button></div>`
@@ -2268,7 +2276,7 @@ function tcpCard(tcp) {
   if (!tcp || !tcp.enabled) return `<div class="card"><h3>TCP Bridge</h3><div class="d">Not set up yet. Run setupBridge in the script editor and install the Chrome extension on the base laptop.</div></div>`;
   if (Date.now() - bridgeAsked > 10000) { bridgeAsked = Date.now(); call('api_bridgeStatus').then(r => { const was = bridgeSeen; bridgeSeen = (r && r.lastSeen) || ''; if (was !== bridgeSeen && S.settingsOpen) renderSettings(V()); }).catch(() => {}); }
   const live = bridgeSeen && Date.now() - new Date(bridgeSeen) < 30000;
-  const probs = (tcp.problems || []).map(p => `<div class="tr"><span>${esc(p.name)} · ${esc(p.button)} · ${fmtDT(p.time)}<br><small>${esc(p.detail)}</small></span><b style="color:var(--red)">${esc(p.status)}</b></div>`).join('');
+  const probs = (tcp.problems || []).map(p => `<div class="tr"><span>${esc(p.show || p.name)} · ${esc(p.button)} · ${fmtDT(p.time)}<br><small>${esc(p.detail)}</small></span><b style="color:var(--red)">${esc(p.status)}</b></div>`).join('');
   return `<div class="card"><h3>TCP Bridge</h3>
     <div class="v" style="color:var(--${live ? 'green' : 'red'})">${live ? 'Connected' : 'Not connected'}</div>
     <div class="d">${live ? 'The base laptop is sending punches to TCP.' : 'Open the TCP webclock tab on the base laptop with the extension on.'} Last seen ${bridgeSeen ? fmtDT(bridgeSeen) : 'never'}.<br>Waiting: ${tcp.pending + tcp.sending} · Sent: ${tcp.done} · Need attention: ${(tcp.problems || []).length}</div>
