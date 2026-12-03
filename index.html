@@ -523,7 +523,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '64';
+const APP_VERSION = '65';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -726,9 +726,9 @@ const TestApi = (() => {
       b.status = 'Void'; b.voided = me() + ', ' + fmtWhenMs(now()); save(); return bands();
     },
     api_bandRequest: op => {
-      if (!lead()) return NO;
       op = op || {};
       const area = clean(op.area, 40), qty = Number(op.qty);
+      if (!lead() && area.toLowerCase() !== WB_STAFF_AREA.toLowerCase()) return Object.assign({}, NO, { msg: 'Staff can request bands for the GS Container only.' });
       if (!area || /^(base|boh)$/i.test(area)) return { ok: false, msg: 'Pick the area that needs bands.' };
       if (!(qty >= 1 && qty <= 5000 && Math.round(qty) === qty)) return { ok: false, msg: 'Enter a number of bands from 1 to 5000.' };
       const open = db.requests.find(q => q.status === 'Open' && q.area.toLowerCase() === area.toLowerCase());
@@ -2457,6 +2457,9 @@ function goHome() {
 // after a confirm; a mistake is voided from its row, never deleted.
 const WB_PLACES = ['VIP Gate', 'South Gate', 'North Gate', 'Guest Services Container', 'Box Office'];
 const WB_PEOPLE = ['Daniel', 'Aria'];
+// Staff sign-ins (view only) may request bands for the GS Container and nowhere else (Daniel 12/3). Same rule on the server.
+const WB_STAFF_AREA = 'Guest Services Container';
+const canRequest = n => isLead() || n === WB_STAFF_AREA;
 const WB_QTY = [50, 100, 200];
 const WB_KIND = {
   Issued: { verb: 'Issue', color: '#b45309', ask: 'How many bands are going out?', who: 'Who is getting them?' },
@@ -2523,7 +2526,7 @@ function renderBands() {
       const a = t.areas[n], held = a ? a.issued - a.returned : 0;
       const sub = a ? (a.returned ? wbFmt(a.issued) + ' issued, ' + wbFmt(a.returned) + ' back' : 'Last ' + fmtT(a.last) + ' by ' + a.lastBy) : 'None yet';
       // Leads tap an area to ask for more bands (people cards are not areas).
-      const ask = !past && isLead() && WB_PEOPLE.indexOf(n) < 0, waiting = wbReqOpen().some(q => q.area.toLowerCase() === n.toLowerCase());
+      const ask = !past && canRequest(n) && WB_PEOPLE.indexOf(n) < 0, waiting = wbReqOpen().some(q => q.area.toLowerCase() === n.toLowerCase());
       const inner = '<b>' + wbFmt(held) + '</b><div class="nm">' + esc(n) + '</div><small>' + esc(sub) + '</small>';
       return ask ? '<button class="wb-area' + (held ? '' : ' zero') + (waiting ? ' wait' : '') + '" data-area="' + esc(n) + '">' + inner + '<span class="ask">' + (waiting ? 'Request waiting' : 'Request bands') + '</span></button>'
         : '<div class="wb-area' + (held ? '' : ' zero') + '">' + inner + '</div>';
@@ -2547,7 +2550,8 @@ function renderBands() {
       (isLead() ? '<div class="wb-acts"><button class="big amber" id="wbIssue">' + I.band + 'Issue bands</button>' +
         '<button class="big green" id="wbRecv">' + I.inbox + 'From BOH</button><button class="big blue" id="wbRet">' + I.back + 'Return</button></div>' +
         (pushState() === 'off' ? '<button class="wb-push" id="wbPush">' + I.alert + '<span>Turn on notifications on this device to hear about band requests</span></button>' : '')
-        : '<div class="wb-view">View only. A lead logs bands and sends requests.</div>')) +
+        : '<button class="big amber" id="wbStaffReq" style="margin-top:14px;width:100%">' + I.band + 'Request bands for the GS Container</button>' +
+          '<div class="wb-view">View only. A lead logs bands. Staff can request bands for the GS Container.</div>')) +
       wbReqHtml(d) +
       '<div class="wb-h">Out with each area<small>' + wbFmt(t.out) + ' out</small></div><div class="wb-areas">' + areaHtml + '</div>' +
       '<div class="wb-h">Log<small>' + rows.length + ' ' + (rows.length === 1 ? 'entry' : 'entries') + '</small></div><div class="wb-log">' + logHtml + '</div></div>';
@@ -2557,6 +2561,7 @@ function renderBands() {
       $('#wbRet').onclick = () => wbGo('Returned');
     }
     $('#wbHist').onclick = wbHistory;
+    if ($('#wbStaffReq')) $('#wbStaffReq').onclick = () => wbRequest(WB_STAFF_AREA);
     if ($('#wbNow')) $('#wbNow').onclick = () => { wb.view = null; wb.data = null; render(); wbLoad(); };
     if ($('#wbPush')) $('#wbPush').onclick = e => { const b = e.currentTarget; b.disabled = true; pushTurnOn().then(() => { toast('Notifications are on for this device.', 4000); render(); }).catch(err => { b.disabled = false; toast(String((err && err.message) || 'Could not turn on notifications.'), 6000); }); };
     m.querySelectorAll('[data-area]').forEach(b => { b.onclick = () => wbRequest(b.dataset.area); });
