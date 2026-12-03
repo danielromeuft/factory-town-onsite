@@ -56,9 +56,10 @@ nav button.on{color:var(--pink);background:var(--pink-t)}
 nav button.on.place{color:var(--blue);background:var(--blue-t)}
 nav button.on.radio{color:var(--purple);background:var(--purple-t)}
 nav button.on.scanner{color:var(--teal);background:var(--teal-t)}
-nav button.on.soon{color:#c2410c;background:#fff7ed}
-nav button{position:relative}
-nav button .cnt{position:absolute;top:2px;left:calc(50% + 8px);min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#ea580c;color:#fff;font-size:12px;font-weight:800;line-height:20px;text-align:center}
+/* Breaking Soon filter chip (12/3): orange, next to All / Not In / In / Break / Out */
+.fchip.soon{color:#c2410c;border-color:#fed7aa}
+.fchip.soon.on{border-color:#ea580c;background:#fff7ed;color:#c2410c}
+.fchip.soon.has b{color:#fff;background:#ea580c;border-radius:999px;padding:0 7px;margin-left:6px}
 /* Breaking Soon (12/3): one column per placement spot with someone due, only spots that have someone */
 .soon-note{color:var(--muted);font-size:16px;font-weight:600;margin:0 2px 14px}
 .soon-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:start}
@@ -513,7 +514,6 @@ body.mlock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
   <div id="dayNote" class="demo hidden"></div>
   <div id="demoNote" class="demo hidden">Demo mode: this preview runs on sample data saved in this browser. The deployed app syncs to the Google Sheet.</div>
   <section id="timeView"></section>
-  <section id="soonView" class="hidden"></section>
   <section id="placeView" class="hidden"></section>
   <section id="radioView" class="hidden"></section>
   <section id="scannerView" class="hidden kit-scanner"></section>
@@ -522,7 +522,6 @@ body.mlock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 
 <nav>
   <button id="tabTime" class="on"></button>
-  <button id="tabSoon" class="soon"></button>
   <button id="tabPlace" class="place"></button>
   <button id="tabRadio" class="radio"></button>
   <button id="tabScanner" class="scanner"></button>
@@ -635,7 +634,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '66';
+const BUILT_VERSION = '67';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -763,9 +762,9 @@ const Mock = (() => {
 const S = {
   server: LS.get('shotServer' + SK, null),
   pending: LS.get('shotPending' + SK, []),
-  view: LS.get('shotView', 'time'),
+  view: LS.get('shotView', 'time') === 'soon' ? 'time' : LS.get('shotView', 'time'),
   settingsOpen: false,
-  filter: 'all', q: '',
+  filter: LS.get('shotView', 'time') === 'soon' ? 'soon' : 'all', q: '',
   modal: null, selKey: null, pop: null,
   online: true, flushing: false, polling: false,
 };
@@ -954,29 +953,25 @@ function renderAll() {
   if (VIEW_ONLY) S.settingsOpen = false;
   $('#gearBtn').classList.toggle('hidden', VIEW_ONLY);
   document.body.classList.toggle('viewonly', VIEW_ONLY);
-  $('#evSub').textContent = (VIEW_ONLY ? 'View only · ' : '') + (S.settingsOpen ? 'Settings' : S.view === 'time' ? 'Time Tracking' : S.view === 'soon' ? 'Breaking Soon' : S.view === 'radio' ? 'Radios' : S.view === 'scanner' ? 'Scanners' : 'Staff Placements') + (today ? ' · ' + today.label : '');
+  $('#evSub').textContent = (VIEW_ONLY ? 'View only · ' : '') + (S.settingsOpen ? 'Settings' : S.view === 'time' ? 'Time Tracking' : S.view === 'radio' ? 'Radios' : S.view === 'scanner' ? 'Scanners' : 'Staff Placements') + (today ? ' · ' + today.label : '');
   $('#dayNote').textContent = st.dayBlocked || '';
   $('#dayNote').classList.toggle('hidden', !st.dayBlocked || S.settingsOpen);
   $('#gearBtn').innerHTML = S.settingsOpen ? I.back : I.gear;
   $('#gearBtn').setAttribute('aria-label', S.settingsOpen ? 'Back' : 'Settings');
   $('#tabTime').className = (!S.settingsOpen && S.view === 'time') ? 'on' : '';
-  $('#tabSoon').className = 'soon' + ((!S.settingsOpen && S.view === 'soon') ? ' on' : '');
   $('#tabPlace').className = 'place' + ((!S.settingsOpen && S.view === 'place') ? ' on' : '');
   $('#tabRadio').className = 'radio' + ((!S.settingsOpen && S.view === 'radio') ? ' on' : '');
   $('#tabScanner').className = 'scanner' + ((!S.settingsOpen && S.view === 'scanner') ? ' on' : '');
   $('#timeView').classList.toggle('hidden', S.settingsOpen || S.view !== 'time');
-  $('#soonView').classList.toggle('hidden', S.settingsOpen || S.view !== 'soon');
   $('#placeView').classList.toggle('hidden', S.settingsOpen || S.view !== 'place');
   $('#radioView').classList.toggle('hidden', S.settingsOpen || S.view !== 'radio');
   $('#scannerView').classList.toggle('hidden', S.settingsOpen || S.view !== 'scanner');
   $('#setView').classList.toggle('hidden', !S.settingsOpen);
   if (S.settingsOpen) renderSettings(st);
   else if (S.view === 'time') renderTime(st);
-  else if (S.view === 'soon') renderSoon(st);
   else if (kitView()) renderKit(st, kitView());
   else renderPlace(st);
   if (S.modal) renderModal();
-  soonBadge(st);
   syncDot();
   fitText();
   onScrollHdr(); measureHdr();
@@ -1028,8 +1023,12 @@ function renderTime(st) {
   const cls = p => { const s = statusOf(p.t); return s === 'break' && lateMinutes(p.t, now) >= graceMin() ? 'late' : s; };
   const counts = { all: people.length, none: 0, in: 0, break: 0, out: 0 };
   people.forEach(p => { const s = statusOf(p.t); counts[s]++; });
-  const F = [['all','All'],['none','Not In'],['in','In'],['break','Break'],['out','Out']];
-  $('#fchips').innerHTML = F.map(([k, l]) => `<button class="fchip ${S.filter === k ? 'on' : ''}" data-f="${k}">${l}<b>${counts[k]}</b></button>`).join('');
+  counts.soon = soonList(st, now).list.length;
+  const F = [['all','All'],['none','Not In'],['in','In'],['break','Break'],['out','Out'],['soon','Breaking Soon']];
+  const chipsHtml = F.map(([k, l]) => `<button class="fchip ${k === 'soon' ? 'soon' + (counts.soon ? ' has' : '') : ''} ${S.filter === k ? 'on' : ''}" data-f="${k}">${l}<b>${counts[k]}</b></button>`).join('');
+  if ($('#fchips').innerHTML !== chipsHtml) $('#fchips').innerHTML = chipsHtml;
+  // Breaking Soon (Daniel 12/3): a filter like the others, shown as columns by placement spot
+  if (S.filter === 'soon' && st.people.length) { const g = $('#pgrid'); g.className = ''; g.innerHTML = soonHtml(st, now, q); updatePillRings(); return; }
   const list = people.filter(p => (S.filter === 'all' || statusOf(p.t) === S.filter) && (!q || (p.name + ' ' + (p.show || '')).toLowerCase().includes(q)));
   const g = $('#pgrid');
   if (!st.people.length) {
@@ -1091,21 +1090,15 @@ function soonList(st, now) {
   out.sort((a, b) => a.due - b.due || (a.p.show || a.p.name).localeCompare(b.p.show || b.p.name));
   return { list: out, next };
 }
-/** The count on the Breaking Soon tab. */
-function soonBadge(st) {
-  const n = soonList(st || V(), Date.now()).list.length, b = $('#tabSoon');
-  const want = I.cup + 'Breaking Soon' + (n ? '<span class="cnt">' + n + '</span>' : '');
-  if (b.innerHTML !== want) b.innerHTML = want;
-}
-function renderSoon(st) {
-  const root = $('#soonView'), now = Date.now();
+function soonHtml(st, now, q) {
   const today = (st.days || []).find(d => d.key === st.activeDay);
-  const { list, next } = soonList(st, now);
+  const sl = soonList(st, now), next = sl.next;
+  const list = q ? sl.list.filter(x => (x.p.name + ' ' + (x.p.show || '')).toLowerCase().includes(q)) : sl.list;
+  if (q && !list.length) return `<div class="empty">No one matches.</div>`;
   if (!list.length) {
-    root.innerHTML = `<div class="empty"><b>No breaks in the next 5 minutes.</b><br>${today && today.kind === 'orientation' ? 'Orientation day: no breaks.'
+    return `<div class="empty"><b>No breaks in the next 5 minutes.</b><br>${today && today.kind === 'orientation' ? 'Orientation day: no breaks.'
       : next ? 'Next break at ' + esc(fmtT(new Date(next).toISOString())) + '. People show up here 5 minutes before their break.'
       : 'Nobody clocked in has a break coming up on the schedule.'}</div>`;
-    return;
   }
   const cols = {};
   list.forEach(x => { (cols[x.zone] = cols[x.zone] || []).push(x); });
@@ -1115,9 +1108,8 @@ function renderSoon(st) {
     const sub = back ? 'Returned · ' + fmtT(back) : 'In · ' + fmtT(p.t.in);
     return `<button class="pill hasav in" data-id="${esc(p.id)}" data-due="${x.due}" data-sub="${esc(sub)}"><span class="avi">${esc(initials(p.show || p.name))}</span>${avImg(p, 'av', 160)}<span class="nm fit">${esc(p.show || p.name)}</span><span class="st fit">${esc(sub)}</span></button>`;
   };
-  root.innerHTML = `<div class="soon-note">Breaks due in the next 5 minutes, by where they are placed.</div><div class="soon-cols">` +
+  return `<div class="soon-note">Breaks due in the next 5 minutes, by where they are placed.</div><div class="soon-cols">` +
     order.map(z => `<div class="soon-col ${z ? zoneKind(z) : 'none'}"><div class="soon-h"><span>${esc(z || 'Not placed')}</span><b><i>${cols[z].length}</i></b></div>${cols[z].map(pill).join('')}</div>`).join('') + `</div>`;
-  updatePillRings();
 }
 /** Ticks every second: ring shrinks as the break runs out, red once it's past due, "Late by X min" once late. */
 function updatePillRings() {
@@ -2526,13 +2518,11 @@ function toast(msg, red) {
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), 4200);
 }
 $('#tabTime').innerHTML = I.clock + 'Time Tracking';
-$('#tabSoon').innerHTML = I.cup + 'Breaking Soon';
 $('#tabPlace').innerHTML = I.map + 'Staff Placements';
 $('#tabRadio').innerHTML = I.radio + 'Radios';
 $('#tabScanner').innerHTML = I.scan + 'Scanners';
 $('#tabScanner').onclick = () => { if (S.edit) savePartners(); S.view = 'scanner'; S.settingsOpen = false; LS.set('shotView', 'scanner'); scrollTo(0, 0); renderAll(); };
 $('#tabTime').onclick = () => { if (S.edit) savePartners(); S.view = 'time'; S.settingsOpen = false; LS.set('shotView', 'time'); scrollTo(0, 0); renderAll(); };
-$('#tabSoon').onclick = () => { if (S.edit) savePartners(); S.view = 'soon'; S.settingsOpen = false; LS.set('shotView', 'soon'); scrollTo(0, 0); renderAll(); };
 $('#tabPlace').onclick = () => { if (S.edit) savePartners(); S.view = 'place'; S.settingsOpen = false; LS.set('shotView', 'place'); scrollTo(0, 0); renderAll(); };
 $('#tabRadio').onclick = () => { if (S.edit) savePartners(); S.view = 'radio'; S.settingsOpen = false; LS.set('shotView', 'radio'); scrollTo(0, 0); renderAll(); };
 // 11/16 (v53): inside OnSite the gear opens OnSite's Settings, the one Settings for both apps (./?settings=shot).
@@ -2592,8 +2582,8 @@ renderAll();
 flush(); poll();
 setInterval(poll, 3000);
 setInterval(() => { if (!S.modal && !drag && !S.settingsOpen && S.view === 'time') { renderTime(V()); fitText(); } }, 15000);
-// Breaking Soon: people come in 5 minutes before their break and leave once they clock out, so redraw often. The tab count too.
-setInterval(() => { if (drag) return; if (!S.modal && !S.pop && !S.settingsOpen && S.view === 'soon') { renderSoon(V()); fitText($('#soonView')); } soonBadge(); }, 5000);
+// Breaking Soon filter: people come in 5 minutes before their break and leave once they clock out, so redraw often.
+setInterval(() => { if (!S.modal && !S.pop && !drag && !S.settingsOpen && S.view === 'time' && S.filter === 'soon') { renderTime(V()); fitText(); } }, 5000);
 // Placements: a "Moving to ..." warning starts 5 minutes before its time, so the board redraws itself when idle.
 setInterval(() => { if (!S.modal && !S.pop && !drag && !S.settingsOpen && !S.edit && !S.selKey && S.view === 'place') { renderPlace(V()); fitText($('#placeView')); } }, 20000);
 /* Locks the page behind while a pop-up is open (modalRoot has content) and puts it back where it was after. */
