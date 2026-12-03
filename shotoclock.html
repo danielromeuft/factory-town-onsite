@@ -612,7 +612,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '63';
+const BUILT_VERSION = '64';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -639,7 +639,7 @@ const blankRadios = () => RADIO_NAMES.map(n => ({ name: n, person: '', since: ''
 const SCANNER_NAMES = ['Aria', 'Daniel', 'GS Container', 'Box Office 1', 'Box Office 2', 'Box Office 3',
   'North God', 'North VIP', 'North 1', 'North 2', 'North 3', 'North 4', 'North 5',
   'South God', 'South VIP', 'South 1', 'South 2', 'South 3', 'South 4', 'South 5',
-  'VIP God', 'VIP 1', 'VIP 2', 'VIP 3', 'Backup'];
+  'VIP God', 'VIP 1', 'VIP 2', 'VIP 3', 'VIP 4'];   // 12/2: Backup became VIP 4
 const blankScanners = () => SCANNER_NAMES.map(n => ({ name: n, person: '', since: '' }));
 // A name ending in "(2)" is a set one person carries together, counted as 2 radios.
 const radioCount = n => Number((String(n).match(/\((\d+)\)\s*$/) || [0, 1])[1]);
