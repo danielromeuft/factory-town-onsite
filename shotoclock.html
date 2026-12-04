@@ -552,6 +552,8 @@ nav button.on.scanner{color:var(--teal);background:var(--teal-t)}
 .overlay{overscroll-behavior:contain;touch-action:none}
 .overlay .sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 body.mlock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+.staffbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:9999;background:#ea580c;color:#fff;border:0;border-radius:999px;padding:9px 16px;font:600 13px/1 -apple-system,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.staffbar.hidden{display:none}
 </style>
 </head>
 <body>
@@ -587,6 +589,7 @@ body.mlock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <div id="modalRoot"></div>
 <div id="busy" class="busy hidden"><div class="spin"></div><div id="busyText">Working…</div></div>
 <div id="toast" class="toast hidden"></div>
+<button id="staffBar" class="staffbar hidden" type="button">Staff Mode · Tap to exit</button>
 
 <script>
 /* ============ icons ============ */
@@ -691,7 +694,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '76';
+const BUILT_VERSION = '77';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -2766,18 +2769,21 @@ if (TEST_MODE) {
 // sign in; non-leads are view only. The Home button (top right, same as every OnSite page) goes back to the OnSite
 // home screen; reopening the app also starts there (start_url).
 function onsiteAuth() { try { return JSON.parse(localStorage.getItem('ftos.auth') || 'null'); } catch (e) { return null; } }
+// v77: Developer Settings > Staff Mode in OnSite. A developer sees Shot O'clock view only, like staff, until they tap the pill.
+function staffModeOn(a) { try { return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.staffMode') || 'null')); } catch (e) { return false; } }
 function returnToOnsite() { if (S.edit) savePartners(); location.replace('./'); }
 $('#homeBtn').onclick = returnToOnsite;
 if (IN_ONSITE) {
   const a = onsiteAuth();
   $('#homeBtn').classList.remove('hidden');
-  VIEW_ONLY = !!a && a.role === 'view';
+  VIEW_ONLY = !!a && (a.role === 'view' || staffModeOn(a));
+  if (staffModeOn(a)) { const sb = $('#staffBar'); sb.classList.remove('hidden'); sb.onclick = () => { try { localStorage.removeItem('ftos.staffMode'); } catch (e) {} location.reload(); }; }
   if (!a || !a.token) location.replace('./');
   else postJson(ONSITE_API_URL, 'api_info', [a.token]).then(r => {
     if (r && r.auth === false) { try { localStorage.removeItem('ftos.auth'); } catch (e) {} location.replace('./'); return; }
     // Lead or view only can change while signed in (moved into or out of the LEADS section): follow the server.
     if (r && r.ok && r.role) {
-      const view = r.role === 'view';
+      const view = r.role === 'view' || staffModeOn(onsiteAuth());
       try { const cur = onsiteAuth(); if (cur) { cur.role = view ? 'view' : 'lead'; cur.dev = !!r.dev; cur.notify = !!r.bandNotify; localStorage.setItem('ftos.auth', JSON.stringify(cur)); } } catch (e) {}
       if (view !== VIEW_ONLY) { VIEW_ONLY = view; if (view) { S.pending = []; LS.set('shotPending' + SK, S.pending); S.selKey = null; S.edit = null; popClose(); } renderAll(); }
     }

@@ -540,6 +540,8 @@ body.ticketpage header,body.ticketpage nav{display:none}
 .overlay{overscroll-behavior:contain;touch-action:none}
 .overlay .sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 body.mlock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+.staffbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:9999;background:#ea580c;color:#fff;border:0;border-radius:999px;padding:9px 16px;font:600 13px/1 -apple-system,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.staffbar.hidden{display:none}
 </style>
 </head>
 <body>
@@ -573,6 +575,7 @@ body.mlock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <div id="modal"></div>
 <div id="result"></div>
 <div id="toast"></div>
+<button id="staffBar" class="staffbar hidden" type="button">Staff Mode · Tap to exit</button>
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
@@ -583,7 +586,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '76';
+const APP_VERSION = '77';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -677,10 +680,16 @@ const store = {
 let AUTH = store.get('auth');   // { token, name, dev, role, notify }
 /** Leads get the whole app. Everyone else on the roster is view only: they can look at every page and add a flag.
  *  A device signed in before roles existed (v42 and older) has no role and is a lead: only leads had codes then. */
-const isLead = () => !!(AUTH && AUTH.role !== 'view');
+/** v77 (Daniel 12/4): Developer Settings > Staff Mode. A developer sees the app exactly as staff do (view only: no lead,
+ *  developer or band request controls) on this device, until they tap the orange Staff Mode pill. The server still knows
+ *  who they are; only the screens change. */
+const staffMode = () => !!(AUTH && AUTH.dev && store.get('staffMode'));
+const devOn = () => !!(AUTH && AUTH.dev && !staffMode());
+const notifyOn = () => !!(AUTH && AUTH.notify && !staffMode());
+const isLead = () => !!(AUTH && AUTH.role !== 'view' && !staffMode());
 const VIEW_ONLY_MSG = 'View only. Ask a lead to do this.';
 /** Sell and Scan are hidden (10/8). A developer code can turn them back on for this device in Settings > Developer Settings. */
-const sellScanOn = () => !!(AUTH && AUTH.dev && isLead() && store.get('devSellScan'));
+const sellScanOn = () => !!(devOn() && isLead() && store.get('devSellScan'));
 
 function signedOut() {
   AUTH = null; store.set('auth', null); swCfg();
@@ -736,7 +745,7 @@ function bindPad(fn) {
  * server, and nothing is read from or written to the sheets, TimeClock Plus or the Master Timesheet. Signing in
  * and the notification switch still talk to the server (they do not touch the sheets). Sell and Scan are not part
  * of test mode. A red strip across the top shows while it is on. */
-const testOn = () => !!(AUTH && AUTH.dev && store.get('testMode'));
+const testOn = () => !!(devOn() && store.get('testMode'));
 const TestApi = (() => {
   const KEY = 'testDb1';
   const now = () => Date.now();
@@ -1502,7 +1511,7 @@ function setGuide(a, now) {
  * Settings > Developer Settings > ID scan diagnostics (developer codes only): live numbers under the camera, and
  * "Send frame" saves the exact picture the reader sees to Drive (Flag ID Photos/Scan tests) to debug real IDs.
  */
-const idDiag = () => !!(AUTH && AUTH.dev && store.get('devIdDiag'));
+const idDiag = () => !!(devOn() && store.get('devIdDiag'));
 const idStat = { start: 0, tries: 0, ms: 0, crop: '', found: 0, err: '', last: '' };
 /**
  * Developer > ID scan stats (this device): for each variation the reader cycles through (size, tilt step, sharpen,
@@ -1512,7 +1521,7 @@ const idStat = { start: 0, tries: 0, ms: 0, crop: '', found: 0, err: '', last: '
  */
 const ID_STATS = 'idStats4';
 function idStatAdd(v, read) {
-  if (!AUTH || !AUTH.dev) return;
+  if (!devOn()) return;
   const s = store.get(ID_STATS) || {};
   Object.keys(v).forEach(k => { const e = s[k + ' ' + v[k]] = s[k + ' ' + v[k]] || [0, 0]; e[0]++; if (read) e[1]++; });
   if (read) {
@@ -2223,16 +2232,22 @@ function openSettings(from) {
   const auditRows = st => {
     const a = st.audit, c = (a && a.counts) || {};
     const checked = a ? a.total - (c.wait || 0) - (c.sent || 0) : 0;
-    const sub = !a ? 'Checks every punch of the night against TCP on the base laptop' : a.running
+    const from = auditRange(st);
+    const sub = !a ? 'Checks every punch ' + (from ? 'from ' + from + ' ' : 'of the night ') + 'against TCP on the base laptop' : a.running
       ? a.label + ': ' + checked + ' of ' + a.total + ' checked' + (a.mode === 'watch' ? ' · watch mode' : '') + ' · tap to stop'
-      : a.label + ': ' + a.total + ' checked ' + fmtWhen(a.at) + (a.issues.length ? '' : ' · all good');
+      : a.label + ': ' + a.total + ' checked ' + fmtWhen(a.at) + (a.issues.length ? '' : ' · all good') + (from ? ' · next audit goes back to ' + from : '');
     let out = ios.row(a && a.running ? 'Auditing Hours…' : 'Audit Today\'s Hours', { id: 'sAudit', cls: a && a.running ? 'red' : 'blue', sub: sub });
     if (a && a.issues.length) {
       out += ios.row('To fix in TCP', { id: 'sAuditList', val: String(a.issues.length), vcol: 'var(--red)', chev: true });
-      if (T.auditOpen) out += a.issues.map(x => ios.row(x.name, { sub: x.msg, val: AUDIT_WORD[x.st] || '', vcol: x.st === 'done' ? '#a16207' : 'var(--red)' })).join('');
+      if (T.auditOpen) out += a.issues.map(x => ios.row(x.name + (a.nights > 1 && x.day ? ' · ' + x.day : ''), { sub: x.msg, val: AUDIT_WORD[x.st] || '', vcol: x.st === 'done' ? '#a16207' : 'var(--red)' })).join('');
     }
     return out;
   };
+  // v77 (Daniel 12/4, server BUILD 70): an audit goes back to the night the last one was run for, so a forgotten night or
+  // punches that came in after an audit get checked too. auditRange(st) = that first night's short label when it is
+  // before the selected day, else ''.
+  const dayShortOf = (st, key) => (((st.days || []).find(d => d.key === key) || {}).label || '').split(' · ').pop();
+  const auditRange = st => st.auditFrom && st.activeDay && st.auditFrom < st.activeDay ? dayShortOf(st, st.auditFrom) : '';
   let auditTimer = 0;
   const auditPoll = () => {
     clearTimeout(auditTimer);
@@ -2298,7 +2313,7 @@ function openSettings(from) {
       (sellScanOn() ? ios.row('Emails left today', { val: info ? String(info.emailsLeft) : '…', vcol: info && info.emailsLeft < 15 ? 'var(--red)' : '' }) : '') +
       (lead ? ios.row('Shot O\'clock sync', { val: pend ? pend + ' waiting' : 'Up to date' }) : ''));
 
-    const dev = AUTH && AUTH.dev ? ios.sec('', ios.row('Developer Settings', { id: 'sDev', chev: true })) : '';
+    const dev = devOn() ? ios.sec('', ios.row('Developer Settings', { id: 'sDev', chev: true })) : '';
 
     const account = ios.sec('Account',
       ios.row('Signed in as', { val: AUTH ? AUTH.name : 'Nobody' }) +
@@ -2350,8 +2365,8 @@ function openSettings(from) {
       const a = T.soc && T.soc.audit;
       if (a && a.running) return ask('Stop the audit?', 'People not checked yet stay as they are. The person being checked right now finishes first.', 'Stop', 'red',
         () => { auditTimer = 0; socRun('api_auditStop', 'Stopping…', undefined, 'sAudit'); });
-      const day = ((T.soc.days || []).find(d => d.key === T.soc.activeDay) || {}).label || 'tonight';
-      ask('Audit ' + day + '?', 'The base laptop logs each person on to TCP, one at a time, and compares their hours with Shot O\'clock. Within 10 minutes turns pale green, more than 10 minutes off turns yellow with a note of what TCP shows, a missed punch turns orange, a badge TCP will not take turns red. Punches already colored are left alone. Then it syncs the Master Timesheet. Punches still go first.', 'Audit', 'dark',
+      const day = dayShortOf(T.soc, T.soc.activeDay) || 'tonight', from = auditRange(T.soc);
+      ask('Audit ' + (from ? from + ' to ' + day : day) + '?', (from ? 'It goes back to ' + from + ', the night the last audit was run for, so a night that was not audited and punches that came in after an audit get checked too. ' : '') + 'The base laptop logs each person on to TCP, one at a time, and compares their hours with Shot O\'clock. Within 10 minutes turns pale green, more than 10 minutes off turns yellow with a note of what TCP shows, a missed punch turns orange, a badge TCP will not take turns red. Punches already colored are left alone. Then it syncs the Master Timesheet. Punches still go first.', 'Audit', 'dark',
         () => { auditTimer = 0; const p = socRun('api_auditStart', 'Starting the audit…', undefined, 'sAudit');
           if (p && p.then) p.then(r => { if (r && r.error) toast(/unknown call/i.test(r.error) ? 'Needs the new server. Nothing changed yet.' : r.error, 6000); }); });
     });
@@ -2407,6 +2422,7 @@ function openDeveloper(back, T) {
   $('#modal').innerHTML = '<div class="overlay" id="ov"><div class="sheet ios-sheet" id="devSheet">' +
     '<button class="ios-back" id="dBack">' + I.chev + 'Settings</button><button class="close" id="mx">' + I.x + '</button><div class="mname">Developer</div>' +
     ios.sec('',
+      ios.row('Staff Mode', { tog: 'dStaff', on: false, sub: 'See the app the way staff do (view only). Tap the orange Staff Mode pill to come back.' }) +
       ios.row('Test mode', { tog: 'dTest', on: tm }) +
       ios.row('Sell and Scan on Home', { tog: 'dSS', on: ss }) +
       ios.row('ID scan diagnostics', { tog: 'dDiag', on: dg }) +
@@ -2425,6 +2441,12 @@ function openDeveloper(back, T) {
   $('#mx').onclick = () => { $('#modal').innerHTML = ''; if (setFrom === 'shot') location.href = 'shotoclock.html'; };
   $('#ov').onclick = e => { if (e.target.id === 'ov') $('#mx').onclick(); };
   $('#dBack').onclick = back;
+  $('#dStaff').onclick = () => {
+    store.set('staffMode', true);
+    $('#modal').innerHTML = '';
+    staffBar(); mode = 'home'; goHome();
+    toast('Staff Mode is on. You see what staff see. Tap the orange pill to come back.', 4500);
+  };
   $('#dTest').onclick = () => {
     const on = !testOn();
     store.set('testMode', on ? true : null);
@@ -2517,6 +2539,13 @@ function signOutAsk() {
     AUTH = null; store.set('auth', null); store.set('testMode', null); swCfg(); $('#modal').innerHTML = ''; goHome(); toast('Signed out');
   });
 }
+/** The orange Staff Mode pill (v77): shown while Staff Mode is on; a tap turns it off and reloads as yourself. */
+function staffBar() {
+  const b = document.getElementById('staffBar');
+  if (!b) return;
+  b.classList.toggle('hidden', !staffMode());
+  b.onclick = () => { store.set('staffMode', null); location.reload(); };
+}
 function goHome() {
   if (mode === 'sell' && sale && (sale.step === 'customer' || sale.step === 'checkmail')) return;
   mode = 'home'; sale = null; render();
@@ -2581,7 +2610,7 @@ function renderResources(noLoad) {
   const perm = resOrdered(RESOURCES.filter(r => (resData.hidden || []).indexOf(r.id) < 0).concat(resAdded.map(resNorm)));
   const show = resOrdered(evDefault);
   const blanks = canTpl ? tpls.filter(t => !bySlot[t.slot]).map(tplPill).join('') : '';
-  $('#main').innerHTML = '<div class="res"><div class="res-intro">Tap one to show its QR code or share it.' + (resData.tpl ? ' Hold and drag to move one.' : '') + '</div>' +
+  $('#main').innerHTML = '<div class="res"><div class="res-intro">Tap one to show its QR code or share it.' + (resData.tpl && isLead() ? ' Hold and drag to move one.' : '') + '</div>' +
     perm.map(r => pill(r, 'p')).join('') + show.map(r => pill(r, 's')).join('') + blanks +
     (isLead() ? '<button class="rpill radd" id="resAdd"><span class="ri">' + I.plus + '</span><span class="rt"><b>Add a resource</b><span class="s">For every show: a link, a QR code or a picture</span></span></button>' +
       (ev ? '<button class="rpill radd" id="resAddEv"><span class="ri">' + I.plus + '</span><span class="rt"><b>Add to ' + esc(ev.name) + '</b><span class="s">Only for this show</span></span></button>' : '') : '') + '</div>';
@@ -2589,7 +2618,7 @@ function renderResources(noLoad) {
   $('#main').querySelectorAll('[data-tpl]').forEach(b => { b.onclick = () => { const t = (ev.templates || []).find(x => x.slot === b.dataset.tpl); if (t) resAddOpen({ slot: t.slot, title: t.title, desc: t.desc }); }; });
   if ($('#resAdd')) $('#resAdd').onclick = () => resAddOpen();
   if ($('#resAddEv')) $('#resAddEv').onclick = () => resAddOpen({ scope: 'event' });
-  if (resData.tpl) resDragBind($('#main .res'));
+  if (resData.tpl && isLead()) resDragBind($('#main .res'));
   if (!noLoad) resLoad();
 }
 /** Sorts by the saved order; anything not in it keeps its default place after the ordered ones. */
@@ -3141,12 +3170,12 @@ function wbReqHtml(d) {
     list.map(q => '<button class="wb-row wb-req' + (q.status === 'Open' ? ' open' : '') + '" data-req="' + q.n + '" style="--fc:' + (q.status === 'Open' ? '#b45309' : '#16a34a') + '"><i></i><div><b>' +
       esc(q.area) + ' needs ' + wbFmt(q.qty) + '</b><span>' + esc('Asked ' + fmtT(q.at) + ' by ' + q.by + (q.note ? ' · ' + q.note : '')) + '</span>' +
       '<span class="st">' + (q.status === 'Open' ? 'Waiting for Daniel, Aria or Gabriel' : q.status === 'Fulfilled' ? esc('Fulfilled by ' + q.fulBy + ' at ' + fmtT(q.fulAt) + (q.fulQty && q.fulQty !== q.qty ? ' · ' + wbFmt(q.fulQty) + ' given' : '')) : esc('Acknowledged by ' + q.ackBy + ' at ' + fmtT(q.ackAt))) + '</span></div>' +
-      '<em>' + (q.status === 'Open' ? (AUTH && AUTH.notify ? 'Ack' : '…') : I.check) + '</em></button>').join('') + '</div>';
+      '<em>' + (q.status === 'Open' ? (notifyOn() ? 'Ack' : '…') : I.check) + '</em></button>').join('') + '</div>';
 }
 /** One request: its details, and Acknowledge for the people who are told about it. */
 function wbReqDetail(q) {
   if (!q) return;
-  const open = q.status === 'Open', done = q.status === 'Fulfilled', mine = AUTH && AUTH.notify;
+  const open = q.status === 'Open', done = q.status === 'Fulfilled', mine = notifyOn();
   $('#modal').innerHTML = '<div class="overlay" id="ov"><div class="sheet"><button class="close" id="mx">' + I.x + '</button>' +
     '<div class="mname" style="color:' + (open ? '#b45309' : 'var(--green)') + '">' + esc(q.area) + ' needs ' + wbFmt(q.qty) + ' bands</div>' +
     '<div class="msub">Request #' + q.n + ' · ' + (open ? 'Waiting' : done ? 'Fulfilled' : 'Acknowledged') + '</div>' +
@@ -3389,6 +3418,7 @@ if (TICKET_PARAM && AUTH && AUTH.token) {
   // Shot O'clock's gear opens this same Settings (./?settings=shot); closing it goes back to Shot O'clock.
   if (SET_PARAM) { try { history.replaceState(null, '', location.pathname); } catch (e) {} if (AUTH && isLead()) openSettings('shot'); else location.replace('shotoclock.html'); }
 }
+staffBar();
 /* Locks the page behind while a pop-up is open (modal has content) and puts it back where it was after. */
 (function lockScroll() {
   const root = document.getElementById('modal'); if (!root) return;
