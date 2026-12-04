@@ -294,6 +294,11 @@ button.ios-r:active,a.ios-r:active,label.ios-r:active{background:#e5e5ea}
 .res-none{font-size:16px;color:var(--muted);font-weight:600;margin:0 10px}
 .rpill.rtpl{border-style:dashed;background:var(--soft);box-shadow:none}
 .rpill.rtpl .ri{opacity:.5}
+.res .rpill{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.rpill .ri-img{background:#111118;overflow:hidden}
+.rpill .ri-img img{width:100%;height:100%;object-fit:cover;display:block}
+.rpill.rdrag{transform:scale(1.03);box-shadow:0 18px 40px rgba(17,17,24,.22);transition:none;pointer-events:none}
+.rpill-ph{border-radius:999px;border:2px dashed var(--line);background:var(--soft)}
 .rpill.radd{border-style:dashed;background:var(--soft);box-shadow:none}
 .rpill.radd .ri{background:var(--brand)}
 .res-pic{margin:0 auto 10px;width:min(340px,100%);border-radius:24px;overflow:hidden;border:2px solid var(--line);background:var(--soft);min-height:180px;display:grid;place-items:center;color:var(--muted);font-weight:700}
@@ -578,7 +583,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '75';
+const APP_VERSION = '76';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -2524,6 +2529,9 @@ function goHome() {
  * Built-in ones: append to RESOURCES. qr = qrString_(url) from Code.gs (run it in the editor), or '' for a link-only pill.
  * Leads add more in the app (Add a resource, below). */
 const RESOURCES = [
+  { id: 'onsite', name: 'OnSite', sub: 'The Factory Town staff app', color: '#111118', img: HOSTED ? 'icon-180.png' : LOGO,
+    url: 'https://danielromeuft.github.io/factory-town-onsite/', note: 'Scan to open OnSite. Then tap Share and Add to Home Screen.',
+    qr: '111111100000111101111111001111111/100000101001001100110111101000001/101110100111111101100000001011101/101110100101011011110011001011101/101110101111111011101111101011101/100000100011010110111111001000001/111111101010101010101010101111111/000000000110011101001100100000000/101010100111110011010101100010010/111010001101110001001010111100011/011010110101001010101100000100111/101110001001011001101111000010011/111010111000001010101101101101011/010101000111011111100100111001001/100110101100100111000110010001111/001010001010111011111100101100010/101010100110010111001100111000000/100110001100011010001000111100011/010010100111010001000100110000111/101101000000001110011100100110001/100010111001010000001101011101010/001010010100001100001010101001011/101000100010100000101100011101011/010101011100110101111110110010010/100110110001110001000101111111011/000000001101000011101101100011011/111111100101111010100111101010101/100000100010010101111110100010001/101110101111000110100100111111010/101110100100011111101000000010001/101110101000000110000000100010101/100000100010110011010111100010010/111111101100111111011101101010011' },
   { id: 'lost', name: 'Lost and Found', sub: 'Found items inventory', color: '#0f766e', icon: 'lost',
     url: 'https://factorytown.liff.app/#/', note: 'Scan to view found items. Check back often: the list updates as items come in.',
     qr: '11111110001100100011001111111/10000010101001000011101000001/10111010000000010010101011101/10111010011101001010001011101/10111010100111001011001011101/10000010001110111011001000001/11111110101010101010101111111/00000000001000010101100000000/10101010000110001111100010010/01000101111111011000111001001/01111110100000111100110010111/01100101000101101100101000010/00000111010000110101111101011/11000101011100110100001001001/11110111000101000010101101011/01011100010100010110111101010/10011010110100001101111001011/00110100011001011110101001101/10110110110100111010000110011/01011001101101101100100101010/10010110110010111100111110000/00000000101000110110100010111/11111110010011000011101011011/10000010011100001100100011001/10111010110000011110111110010/10111010010011000000100110100/10111010101110000101010111001/10000010011011000111100110010/11111110111110001111101110011' },
@@ -2550,7 +2558,7 @@ const resAll = () => RESOURCES.concat(resAdded.map(resNorm), resEvList().map(res
 function resSet(r) {
   if (!r || !r.ok || !Array.isArray(r.list)) return false;
   const was = JSON.stringify(resData);
-  resData = { list: r.list, event: r.event || null, tpl: !!r.tpl }; resAdded = resData.list; store.set('resData', resData);
+  resData = { list: r.list, event: r.event || null, tpl: !!r.tpl, order: r.order || [], hidden: r.hidden || [] }; resAdded = resData.list; store.set('resData', resData);
   return JSON.stringify(resData) !== was;
 }
 function resLoad() {
@@ -2558,30 +2566,101 @@ function resLoad() {
 }
 function renderResources(noLoad) {
   setTitle('Resources');
-  const pill = r => '<button class="rpill" data-res="' + esc(r.id) + '"><span class="ri" style="background:' + r.color + '">' + (I[r.icon] || I.link) + '</span>' +
+  const pill = (r, grp) => '<button class="rpill" data-res="' + esc(r.id) + '" data-grp="' + grp + '">' +
+    (r.img ? '<span class="ri ri-img"><img alt="" src="' + r.img + '"></span>' : '<span class="ri" style="background:' + r.color + '">' + (I[r.icon] || I.link) + '</span>') +
     '<span class="rt"><b>' + esc(r.name) + '</b><span class="s">' + esc(r.sub || (RES_KIND[r.kind] || {}).label || '') + '</span></span><span class="chev">' + I.chev + '</span></button>';
-  // The current show's section first (Daniel 12/3): its resources, then for Daniel, Aria and Gabriel the templates
-  // still to fill (Shuttle Pass, Set Times per show day), then Add for leads. Staff do not see an empty section.
+  // 12/4 (Daniel): one list, no headings. Every-show pills on top, the current show's under them, each in the order
+  // Daniel, Aria and Gabriel set by dragging (resData.order); blank show templates (theirs only) and Add at the end.
   const ev = resData.event, evList = resEvList().map(resNorm);
   const tplPill = t => '<button class="rpill rtpl" data-tpl="' + esc(t.slot) + '"><span class="ri" style="background:' + RES_KIND.picture.color + '">' + I.pic + '</span>' +
     '<span class="rt"><b>' + esc(t.title) + '</b><span class="s">Tap to add the picture</span></span><span class="chev">' + I.plus + '</span></button>';
   const bySlot = {}; evList.forEach(r => { if (r.slot) bySlot[r.slot] = r; });
   const canTpl = !!(ev && resData.tpl && isLead()), tpls = ev ? ev.templates || [] : [];
-  // Template order (Shuttle Pass, then each show day), filled or blank; then filled ones from an older day list; then the rest.
-  const evItems = tpls.map(t => bySlot[t.slot] ? pill(bySlot[t.slot]) : canTpl ? tplPill(t) : '')
-    .concat(evList.filter(r => r.slot && !tpls.some(t => t.slot === r.slot)).map(pill), evList.filter(r => !r.slot).map(pill)).join('');
-  const evSec = ev && (evList.length || isLead()) ? '<div class="res-h">' + esc(ev.name) + '</div>' + evItems +
-    (!evItems ? '<div class="res-none">Nothing for this show yet.</div>' : '') +
-    (isLead() ? '<button class="rpill radd" id="resAddEv"><span class="ri">' + I.plus + '</span><span class="rt"><b>Add to ' + esc(ev.name) + '</b><span class="s">Only for this show</span></span></button>' : '') : '';
-  $('#main').innerHTML = '<div class="res"><div class="res-intro">Tap one to show its QR code or share it.</div>' + evSec +
-    (evSec ? '<div class="res-h">Every show</div>' : '') + RESOURCES.concat(resAdded.map(resNorm)).map(pill).join('') +
-    (isLead() ? '<button class="rpill radd" id="resAdd"><span class="ri">' + I.plus + '</span><span class="rt"><b>Add a resource</b><span class="s">A link, a QR code or a picture</span></span></button>' : '') + '</div>';
-  $('#main').querySelectorAll('[data-res]').forEach(b => { b.onclick = () => openResource(b.dataset.res); });
+  // Default show order: Shuttle Pass, then each show day, then the rest. A saved order wins.
+  const evDefault = tpls.map(t => bySlot[t.slot]).filter(Boolean).concat(evList.filter(r => !r.slot || !tpls.some(t => t.slot === r.slot)));
+  const perm = resOrdered(RESOURCES.filter(r => (resData.hidden || []).indexOf(r.id) < 0).concat(resAdded.map(resNorm)));
+  const show = resOrdered(evDefault);
+  const blanks = canTpl ? tpls.filter(t => !bySlot[t.slot]).map(tplPill).join('') : '';
+  $('#main').innerHTML = '<div class="res"><div class="res-intro">Tap one to show its QR code or share it.' + (resData.tpl ? ' Hold and drag to move one.' : '') + '</div>' +
+    perm.map(r => pill(r, 'p')).join('') + show.map(r => pill(r, 's')).join('') + blanks +
+    (isLead() ? '<button class="rpill radd" id="resAdd"><span class="ri">' + I.plus + '</span><span class="rt"><b>Add a resource</b><span class="s">For every show: a link, a QR code or a picture</span></span></button>' +
+      (ev ? '<button class="rpill radd" id="resAddEv"><span class="ri">' + I.plus + '</span><span class="rt"><b>Add to ' + esc(ev.name) + '</b><span class="s">Only for this show</span></span></button>' : '') : '') + '</div>';
+  $('#main').querySelectorAll('[data-res]').forEach(b => { b.onclick = () => { if (Date.now() - resDragEnd < 400) return; openResource(b.dataset.res); }; });
   $('#main').querySelectorAll('[data-tpl]').forEach(b => { b.onclick = () => { const t = (ev.templates || []).find(x => x.slot === b.dataset.tpl); if (t) resAddOpen({ slot: t.slot, title: t.title, desc: t.desc }); }; });
   if ($('#resAdd')) $('#resAdd').onclick = () => resAddOpen();
   if ($('#resAddEv')) $('#resAddEv').onclick = () => resAddOpen({ scope: 'event' });
+  if (resData.tpl) resDragBind($('#main .res'));
   if (!noLoad) resLoad();
 }
+/** Sorts by the saved order; anything not in it keeps its default place after the ordered ones. */
+function resOrdered(list) {
+  const ord = resData.order || [], at = id => { const i = ord.indexOf(id); return i < 0 ? 1e6 : i; };
+  return list.map((r, i) => ({ r, i })).sort((a, b) => (at(a.r.id) - at(b.r.id)) || (a.i - b.i)).map(x => x.r);
+}
+
+/* ---- Drag to reorder (Daniel, Aria, Gabriel; 12/4) ----
+ * Phone: hold a pill about a third of a second, then drag. Mouse: press and drag. A pill moves only among its own
+ * group (every-show pills stay above the show's). Letting go saves the order for everyone (api_resourceOrder). */
+let resDragEnd = 0, rd = null;
+function resDragBind(list) {
+  if (!list) return;
+  const startAt = (el, x, y, touch) => {
+    rdCancel();
+    rd = { el, list, x, y, touch, on: false, grp: el.dataset.grp };
+    rd.timer = setTimeout(() => { if (rd && rd.el === el && !rd.on) rdStart(); }, touch ? 320 : 1e9);
+  };
+  list.querySelectorAll('.rpill[data-res]').forEach(el => {
+    el.addEventListener('touchstart', e => { if (e.touches.length === 1) startAt(el, e.touches[0].clientX, e.touches[0].clientY, true); }, { passive: true });
+    el.addEventListener('mousedown', e => { if (e.button === 0) startAt(el, e.clientX, e.clientY, false); });
+    el.addEventListener('contextmenu', e => { if (rd) e.preventDefault(); });
+  });
+}
+function rdCancel() { if (rd) { clearTimeout(rd.timer); if (!rd.on) rd = null; } }
+function rdStart() {
+  const el = rd.el, r = el.getBoundingClientRect();
+  rd.on = true; rd.dy = rd.y - r.top;
+  rd.ph = document.createElement('div'); rd.ph.className = 'rpill-ph'; rd.ph.style.height = r.height + 'px';
+  el.parentNode.insertBefore(rd.ph, el);
+  el.classList.add('rdrag');
+  Object.assign(el.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', zIndex: 60 });
+  if (navigator.vibrate) navigator.vibrate(25);
+}
+function rdMove(x, y) {
+  if (!rd) return;
+  if (!rd.on) {
+    const d = Math.hypot(x - rd.x, y - rd.y);
+    if (rd.touch) { if (d > 10) rdCancel(); return; }   // a finger moving before the hold is a scroll
+    if (d < 6) return;
+    rdStart();
+  }
+  rd.el.style.top = (y - rd.dy) + 'px';
+  const sibs = [...rd.list.querySelectorAll('.rpill[data-res][data-grp="' + rd.grp + '"]')].filter(s => s !== rd.el);
+  const before = sibs.find(s => { const b = s.getBoundingClientRect(); return y < b.top + b.height / 2; });
+  if (before) before.parentNode.insertBefore(rd.ph, before);
+  else if (sibs.length) sibs[sibs.length - 1].after(rd.ph);
+  if (y < 110) window.scrollBy(0, -10); else if (y > window.innerHeight - 70) window.scrollBy(0, 10);
+}
+function rdEnd() {
+  if (!rd) return;
+  clearTimeout(rd.timer);
+  if (!rd.on) { rd = null; return; }
+  const el = rd.el, list = rd.list;
+  rd.ph.replaceWith(el);
+  el.classList.remove('rdrag'); el.removeAttribute('style');
+  rd = null; resDragEnd = Date.now();
+  const ids = [...list.querySelectorAll('.rpill[data-res]')].map(x => x.dataset.res);
+  if (JSON.stringify(ids) === JSON.stringify((resData.order || []).filter(id => ids.indexOf(id) >= 0))) return;
+  resData.order = ids.concat((resData.order || []).filter(id => ids.indexOf(id) < 0)); store.set('resData', resData);
+  call('api_resourceOrder', AUTH.token, resData.order).then(x => {
+    if (!x || !x.ok) { toast((x && x.msg) || 'Could not save the order.'); return resLoad(); }
+    resSet(x);
+  }).catch(() => toast('No connection. The new order is only on this phone until you move one again.'));
+}
+document.addEventListener('touchmove', e => { if (!rd) return; if (rd.on) e.preventDefault(); rdMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+document.addEventListener('touchend', () => rdEnd());
+document.addEventListener('touchcancel', () => rdEnd());
+document.addEventListener('mousemove', e => { if (rd) { if (rd.on) e.preventDefault(); rdMove(e.clientX, e.clientY); } });
+document.addEventListener('mouseup', () => rdEnd());
 /** The share picture: name on top, the QR, the note under it, FACTORY TOWN at the bottom (1080 x 1350 PNG). */
 function resPng(r) {
   return new Promise(done => {
@@ -2618,7 +2697,7 @@ function openResource(id) {
     (r.url ? (web ? '<div class="res-url">' + esc(r.url.replace(/^https?:\/\//, '')) + '</div>' : '<div class="res-text">' + esc(r.url) + '</div>') : '') +
     '<button class="bigset ishare" id="resShare">' + I.share + 'Share</button>' +
     (r.url && web ? '<a class="bigset" href="' + esc(r.url) + '" target="_blank" rel="noopener">' + I.link + 'Open link</a>' : '') +
-    (r.added && isLead() ? '<button class="bigset" id="resRm" style="color:var(--red)">Remove</button>' : '') +
+    (resData.tpl && isLead() ? '<button class="bigset" id="resRm" style="color:var(--red)">Remove</button>' : '') +
     (r.added && r.by ? '<div class="res-by">Added by ' + esc(r.by) + (r.at ? ', ' + esc(new Date(r.at).toLocaleDateString([], { month: 'numeric', day: 'numeric' })) : '') + '</div>' : '') +
     '</div></div>';
   const close = () => { $('#modal').innerHTML = ''; };
