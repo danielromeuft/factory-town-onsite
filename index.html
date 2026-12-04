@@ -289,6 +289,11 @@ button.ios-r:active,a.ios-r:active,label.ios-r:active{background:#e5e5ea}
 .res-url{font-size:14px;color:var(--muted);word-break:break-all;margin:8px 10px 6px;font-weight:600}
 .bigset.ishare{background:#007aff;color:#fff;border-color:#007aff}
 .rpill .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.res-h{font-size:14px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 10px -2px}
+.res-h:first-of-type{margin-top:4px}
+.res-none{font-size:16px;color:var(--muted);font-weight:600;margin:0 10px}
+.rpill.rtpl{border-style:dashed;background:var(--soft);box-shadow:none}
+.rpill.rtpl .ri{opacity:.5}
 .rpill.radd{border-style:dashed;background:var(--soft);box-shadow:none}
 .rpill.radd .ri{background:var(--brand)}
 .res-pic{margin:0 auto 10px;width:min(340px,100%);border-radius:24px;overflow:hidden;border:2px solid var(--line);background:var(--soft);min-height:180px;display:grid;place-items:center;color:var(--muted);font-weight:700}
@@ -573,7 +578,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '74';
+const APP_VERSION = '75';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -2535,26 +2540,46 @@ const RES_KIND = {
   qr: { color: '#7c3aed', icon: 'qr', label: 'QR code' },
   picture: { color: '#d97706', icon: 'pic', label: 'Picture' },
 };
-let resAdded = store.get('resAdded') || [];
+let resData = store.get('resData') || { list: store.get('resAdded') || [], event: null, tpl: false };
+let resAdded = resData.list || [];
 const resPics = {};   // id -> JPEG data URL, fetched once per app open
 const resNorm = x => Object.assign({ color: (RES_KIND[x.kind] || RES_KIND.link).color, icon: (RES_KIND[x.kind] || RES_KIND.link).icon }, x);
-const resAll = () => RESOURCES.concat(resAdded.map(resNorm));
+const resEvList = () => (resData.event && resData.event.list) || [];
+const resAll = () => RESOURCES.concat(resAdded.map(resNorm), resEvList().map(resNorm));
+/** Keeps the server's answer (api_resources, or the same from add and remove): general list, the show's section, tpl. */
+function resSet(r) {
+  if (!r || !r.ok || !Array.isArray(r.list)) return false;
+  const was = JSON.stringify(resData);
+  resData = { list: r.list, event: r.event || null, tpl: !!r.tpl }; resAdded = resData.list; store.set('resData', resData);
+  return JSON.stringify(resData) !== was;
+}
 function resLoad() {
-  return call('api_resources', AUTH ? AUTH.token : '').then(r => {
-    if (!r || !r.ok || !Array.isArray(r.list)) return;
-    const was = JSON.stringify(resAdded);
-    resAdded = r.list; store.set('resAdded', resAdded);
-    if (JSON.stringify(resAdded) !== was && mode === 'res') renderResources(true);
-  }).catch(() => {});
+  return call('api_resources', AUTH ? AUTH.token : '').then(r => { if (resSet(r) && mode === 'res') renderResources(true); }).catch(() => {});
 }
 function renderResources(noLoad) {
   setTitle('Resources');
   const pill = r => '<button class="rpill" data-res="' + esc(r.id) + '"><span class="ri" style="background:' + r.color + '">' + (I[r.icon] || I.link) + '</span>' +
     '<span class="rt"><b>' + esc(r.name) + '</b><span class="s">' + esc(r.sub || (RES_KIND[r.kind] || {}).label || '') + '</span></span><span class="chev">' + I.chev + '</span></button>';
-  $('#main').innerHTML = '<div class="res"><div class="res-intro">Tap one to show its QR code or share it.</div>' + resAll().map(pill).join('') +
+  // The current show's section first (Daniel 12/3): its resources, then for Daniel, Aria and Gabriel the templates
+  // still to fill (Shuttle Pass, Set Times per show day), then Add for leads. Staff do not see an empty section.
+  const ev = resData.event, evList = resEvList().map(resNorm);
+  const tplPill = t => '<button class="rpill rtpl" data-tpl="' + esc(t.slot) + '"><span class="ri" style="background:' + RES_KIND.picture.color + '">' + I.pic + '</span>' +
+    '<span class="rt"><b>' + esc(t.title) + '</b><span class="s">Tap to add the picture</span></span><span class="chev">' + I.plus + '</span></button>';
+  const bySlot = {}; evList.forEach(r => { if (r.slot) bySlot[r.slot] = r; });
+  const canTpl = !!(ev && resData.tpl && isLead()), tpls = ev ? ev.templates || [] : [];
+  // Template order (Shuttle Pass, then each show day), filled or blank; then filled ones from an older day list; then the rest.
+  const evItems = tpls.map(t => bySlot[t.slot] ? pill(bySlot[t.slot]) : canTpl ? tplPill(t) : '')
+    .concat(evList.filter(r => r.slot && !tpls.some(t => t.slot === r.slot)).map(pill), evList.filter(r => !r.slot).map(pill)).join('');
+  const evSec = ev && (evList.length || isLead()) ? '<div class="res-h">' + esc(ev.name) + '</div>' + evItems +
+    (!evItems ? '<div class="res-none">Nothing for this show yet.</div>' : '') +
+    (isLead() ? '<button class="rpill radd" id="resAddEv"><span class="ri">' + I.plus + '</span><span class="rt"><b>Add to ' + esc(ev.name) + '</b><span class="s">Only for this show</span></span></button>' : '') : '';
+  $('#main').innerHTML = '<div class="res"><div class="res-intro">Tap one to show its QR code or share it.</div>' + evSec +
+    (evSec ? '<div class="res-h">Every show</div>' : '') + RESOURCES.concat(resAdded.map(resNorm)).map(pill).join('') +
     (isLead() ? '<button class="rpill radd" id="resAdd"><span class="ri">' + I.plus + '</span><span class="rt"><b>Add a resource</b><span class="s">A link, a QR code or a picture</span></span></button>' : '') + '</div>';
   $('#main').querySelectorAll('[data-res]').forEach(b => { b.onclick = () => openResource(b.dataset.res); });
+  $('#main').querySelectorAll('[data-tpl]').forEach(b => { b.onclick = () => { const t = (ev.templates || []).find(x => x.slot === b.dataset.tpl); if (t) resAddOpen({ slot: t.slot, title: t.title, desc: t.desc }); }; });
   if ($('#resAdd')) $('#resAdd').onclick = () => resAddOpen();
+  if ($('#resAddEv')) $('#resAddEv').onclick = () => resAddOpen({ scope: 'event' });
   if (!noLoad) resLoad();
 }
 /** The share picture: name on top, the QR, the note under it, FACTORY TOWN at the bottom (1080 x 1350 PNG). */
@@ -2628,7 +2653,7 @@ function openResource(id) {
     b.disabled = true; b.textContent = 'Removing…';
     call('api_resourceRemove', AUTH.token, r.id).then(x => {
       if (!x || !x.ok) { b.disabled = false; b.textContent = 'Remove'; rmArmed = false; b.classList.remove('red'); return toast((x && x.msg) || 'Could not remove it.'); }
-      resAdded = x.list || resAdded.filter(y => y.id !== r.id); store.set('resAdded', resAdded);
+      if (!resSet(x)) { resAdded = resAdded.filter(y => y.id !== r.id); resData.list = resAdded; if (resData.event) resData.event.list = resEvList().filter(y => y.id !== r.id); store.set('resData', resData); }
       close(); toast('Removed.'); if (mode === 'res') renderResources(true);
     }).catch(() => { b.disabled = false; b.textContent = 'Remove'; rmArmed = false; b.classList.remove('red'); toast('No connection. Try again.'); });
   };
@@ -2650,9 +2675,13 @@ async function qrFrom(src, w, h, max) {
   return r ? r.data : '';
 }
 const loadImg = f => new Promise((ok, no) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u; });
-function resAddOpen() {
+/** opts: { scope: 'event' } adds to the current show; { slot, title, desc } fills a show template (a picture). */
+function resAddOpen(opts) {
   if (!isLead()) return toast(VIEW_ONLY_MSG);
-  ra = { step: 'kind', kind: '', title: '', desc: '', url: '', photo: '', opId: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) };
+  opts = opts || {};
+  ra = { step: 'kind', kind: '', title: '', desc: '', url: '', photo: '', opId: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    scope: opts.scope || (opts.slot ? 'event' : ''), slot: opts.slot || '', show: resData.event ? resData.event.name : '' };
+  if (ra.slot) Object.assign(ra, { step: 'form', kind: 'picture', title: opts.title || '', desc: opts.desc || '' });
   raDraw();
 }
 function raClose() { rsStop(); ra = null; $('#modal').innerHTML = ''; }
@@ -2666,7 +2695,7 @@ function raDraw(err) {
   const kind = (k, title, sub) => '<button class="ra-kind" data-k="' + k + '"><span class="ri" style="background:' + RES_KIND[k].color + '">' + I[RES_KIND[k].icon] + '</span><span><b>' + title + '</b><span class="s">' + sub + '</span></span></button>';
   let h;
   if (ra.step === 'kind') {
-    h = head('<div class="mname">Add a resource</div><div class="msub">What are you adding?</div><div class="ra-kinds">' +
+    h = head('<div class="mname">' + (ra.scope === 'event' && ra.show ? 'Add to ' + esc(ra.show) : 'Add a resource') + '</div><div class="msub">' + (ra.scope === 'event' ? 'Only shows during this show. ' : '') + 'What are you adding?</div><div class="ra-kinds">' +
       kind('link', 'Paste a link', 'A web page or form. We make its QR code.') +
       kind('qr', 'Scan a QR code', 'From a sign or a photo. We redraw it cleanly.') +
       kind('picture', 'Add a picture', 'A map, a flyer, a menu. Shared as the picture.') + '</div>');
@@ -2681,19 +2710,20 @@ function raDraw(err) {
         : '<label class="bigset" style="cursor:pointer">' + I.camera + 'Take or choose a picture<input id="raPicIn" type="file" accept="image/*" hidden></label>') : '';
     const urlIn = lbl => '<label class="field"><span>' + lbl + '</span><input id="raUrl" type="url" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="https://" value="' + esc(ra.url) + '"></label>';
     const sub = k === 'link' ? 'Paste the link. The QR code is made for you.' : k === 'qr' ? 'Got it. The QR code is redrawn cleanly when you add it.' : 'People share the picture itself. Add a link too if it has one.';
-    h = head('<div class="mname">' + (k === 'link' ? 'Add a link' : k === 'qr' ? 'Add a QR code' : 'Add a picture') + '</div><div class="msub">' + sub + '</div>' + got +
+    h = head('<div class="mname">' + (ra.slot ? esc(ra.title) : k === 'link' ? 'Add a link' : k === 'qr' ? 'Add a QR code' : 'Add a picture') + '</div><div class="msub">' + (ra.slot ? 'For ' + esc(ra.show) + '. Add the picture, check the title, and add it.' : (ra.scope === 'event' && ra.show ? 'For ' + esc(ra.show) + ' only. ' : '') + sub) + '</div>' + got +
       (k === 'link' ? urlIn('Link') : '') +
       '<label class="field"><span>Title</span><input id="raTitle" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="e.g. Lockers" value="' + esc(ra.title) + '"></label>' +
       '<label class="field"><span>Description (optional)</span><textarea id="raDesc" maxlength="300" placeholder="' + (k === 'picture' ? 'Shown under the title' : 'Shown under the title and on the shared picture') + '">' + esc(ra.desc) + '</textarea></label>' +
       (k === 'picture' ? urlIn('Link (optional)') : '') +
       '<div class="ra-err" id="raErr">' + esc(err || '') + '</div>' +
-      '<button class="bigset dark" id="raSave">' + I.check + 'Add resource</button><button class="bigset" id="raBack">Back</button>');
+      '<button class="bigset dark" id="raSave">' + I.check + 'Add resource</button>' + (ra.slot ? '<button class="bigset" id="raCancel">Cancel</button>' : '<button class="bigset" id="raBack">Back</button>'));
   }
   $('#modal').innerHTML = h + '</div></div>';
   $('#raX').onclick = raClose;
   $('#raOv').onclick = e => { if (e.target.id === 'raOv') raClose(); };
   document.querySelectorAll('.ra-kind').forEach(b => { b.onclick = () => { ra.kind = b.dataset.k; ra.step = ra.kind === 'qr' ? 'scan' : 'form'; raDraw(); }; });
   if ($('#raBack')) $('#raBack').onclick = () => { raKeep(); ra.step = ra.step === 'scan' && ra.url ? 'form' : 'kind'; if (ra.step === 'kind') { ra.url = ''; ra.photo = ''; } raDraw(); };
+  if ($('#raCancel')) $('#raCancel').onclick = raClose;
   if ($('#raAgain')) $('#raAgain').onclick = () => { raKeep(); ra.step = 'scan'; raDraw(); };
   if ($('#raPicIn')) $('#raPicIn').onchange = e => { raKeep(); const f = e.target.files && e.target.files[0]; if (f) raPicture(f); };
   if ($('#raSave')) $('#raSave').onclick = raSave;
@@ -2757,10 +2787,10 @@ function raSave() {
   if (bad) return raDraw(bad);
   const b = $('#raSave');
   b.disabled = true; b.innerHTML = 'Adding…';
-  const op = { opId: ra.opId, title: ra.title, desc: ra.desc, kind: ra.kind, url: ra.url, photo: ra.kind === 'picture' ? ra.photo : '' };
+  const op = { opId: ra.opId, title: ra.title, desc: ra.desc, kind: ra.kind, url: ra.url, photo: ra.kind === 'picture' ? ra.photo : '', scope: ra.scope, slot: ra.slot };
   call('api_resourceAdd', AUTH.token, op).then(x => {
     if (!x || !x.ok) { if (x && x.readOnly) { raClose(); return toast(x.msg); } return raDraw((x && x.msg) || 'Could not add it. Try again.'); }
-    resAdded = x.list || resAdded; store.set('resAdded', resAdded);
+    resSet(x);
     if (ra.kind === 'picture' && x.added) resPics[x.added] = ra.photo;
     const id = x.added;
     raClose(); toast('Added for everyone.');
