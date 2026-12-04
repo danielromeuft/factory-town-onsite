@@ -288,6 +288,35 @@ button.ios-r:active,a.ios-r:active,label.ios-r:active{background:#e5e5ea}
 .res-qr svg{width:100%;height:auto;display:block;border-radius:12px}
 .res-url{font-size:14px;color:var(--muted);word-break:break-all;margin:8px 10px 6px;font-weight:600}
 .bigset.ishare{background:#007aff;color:#fff;border-color:#007aff}
+.rpill .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rpill.radd{border-style:dashed;background:var(--soft);box-shadow:none}
+.rpill.radd .ri{background:var(--brand)}
+.res-pic{margin:0 auto 10px;width:min(340px,100%);border-radius:24px;overflow:hidden;border:2px solid var(--line);background:var(--soft);min-height:180px;display:grid;place-items:center;color:var(--muted);font-weight:700}
+.res-pic img{width:100%;height:auto;display:block}
+.res-text{font-size:15px;color:var(--ink);background:var(--soft);border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin:8px 4px 2px;word-break:break-all;font-weight:600;text-align:left;max-height:120px;overflow:auto}
+.res-by{font-size:13px;color:var(--muted);margin-top:14px;font-weight:600}
+.ra-sheet .msub{margin-bottom:8px}
+.ra-kinds{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.ra-kind{display:flex;align-items:center;gap:16px;width:100%;min-height:84px;padding:12px 20px 12px 12px;border-radius:999px;background:#fff;border:2px solid var(--line);text-align:left}
+.ra-kind:active{transform:scale(.98)}
+.ra-kind .ri{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}
+.ra-kind .ri svg{width:28px;height:28px}
+.ra-kind b{display:block;font-size:21px;font-weight:900;color:var(--ink)}
+.ra-kind .s{display:block;font-size:14px;color:var(--muted);font-weight:600;margin-top:2px}
+.ra-sheet textarea{width:100%;min-height:96px;border-radius:20px;border:2px solid var(--line);padding:14px 20px;font:inherit;font-size:20px;font-weight:600;outline:0;background:#fff;color:var(--ink);resize:vertical}
+.ra-sheet textarea:focus{border-color:var(--ink)}
+.ra-sheet .field input{font-size:20px}
+.ra-got{display:flex;align-items:center;gap:14px;margin-top:16px;padding:12px;border-radius:20px;background:var(--soft);border:2px solid var(--line)}
+.ra-got .qrmini{width:84px;height:84px;flex:none;border-radius:12px;overflow:hidden;background:#fff;display:grid;place-items:center;color:var(--muted)}
+.ra-got .qrmini img{width:100%;height:100%;object-fit:cover}
+.ra-got .qrmini svg{width:40px;height:40px}
+.ra-got .t{flex:1;min-width:0;font-size:15px;font-weight:700;word-break:break-all;max-height:84px;overflow:hidden}
+.ra-got button{flex:none;padding:10px 14px;border-radius:14px;background:#fff;border:2px solid var(--line);font-weight:800;font-size:15px}
+.ra-err{color:var(--red);font-weight:700;font-size:16px;margin:12px 4px 0;min-height:1px}
+.rs-cam{position:relative;border-radius:24px;overflow:hidden;background:#000;aspect-ratio:1/1;margin-top:12px}
+.rs-cam video{width:100%;height:100%;object-fit:cover;display:block}
+.rs-cam .rs-frame{position:absolute;inset:16%;border:4px solid #fff;border-radius:26px;box-shadow:0 0 0 999px rgba(0,0,0,.32)}
+.rs-cam .rs-msg{position:absolute;left:12px;right:12px;bottom:12px;color:#fff;font-weight:800;font-size:16px;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 a.bigset{text-decoration:none;color:var(--ink)}
 @media (max-width:520px){.rpill{min-height:86px;gap:14px;padding:12px 18px 12px 12px} .rpill .ri{width:58px;height:58px} .rpill .ri svg{width:29px;height:29px} .rpill b{font-size:21px} .rpill .s{font-size:14px}}
 .wb{max-width:760px;margin:0 auto}
@@ -544,7 +573,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '73';
+const APP_VERSION = '74';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -554,6 +583,9 @@ const I = {
   res: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V6a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14v-4"/><path d="M9 8.5h7M9 12h5"/></svg>',
   lost: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></svg>',
   apply: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M19 8v6M16 11h6"/></svg>',
+  qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5v2M18.5 14h2"/></svg>',
+  pic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 15.5l-5-5-8.5 9"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>',
   refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 21v-5h-5"/></svg>',
   padlock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>',
@@ -2484,7 +2516,8 @@ function goHome() {
  * Home > Resources: big wide pills for things staff send to guests or each other. Tap one: a pop-up with its QR (drawn
  * from the rows below, so it is always crisp), the link, and an iPhone-style Share button that opens the phone's share
  * sheet with a QR picture and the link (no share sheet, e.g. a laptop: the link is copied).
- * To add one: append to RESOURCES. qr = qrString_(url) from Code.gs (run it in the editor), or '' for a link-only pill. */
+ * Built-in ones: append to RESOURCES. qr = qrString_(url) from Code.gs (run it in the editor), or '' for a link-only pill.
+ * Leads add more in the app (Add a resource, below). */
 const RESOURCES = [
   { id: 'lost', name: 'Lost and Found', sub: 'Found items inventory', color: '#0f766e', icon: 'lost',
     url: 'https://factorytown.liff.app/#/', note: 'Scan to view found items. Check back often: the list updates as items come in.',
@@ -2493,12 +2526,36 @@ const RESOURCES = [
     url: 'https://docs.google.com/forms/d/156Ej_9xYT_OUJX_HIH7QcTZRRMoTpXPTCWwQ6sIzJ-w/viewform', note: 'Scan to apply to work with Factory Town.',
     qr: '11111110101000010100001100011001001111111/10000010010010100101000000001011101000001/10111010000000110001110101000110001011101/10111010110000001111011000110100001011101/10111010111101110111001001101001001011101/10000010110010001101001000000001101000001/11111110101010101010101010101010101111111/00000000100011111110010110111101100000000/10001011101001111100110010010101111111001/01010100010011000110110100111010000111001/01010011011000000100101100011110100110001/01110001110011000100111110100111101101000/10010111101001100110001111011100100000010/00010000000000010001111001000111000010010/10010110010000000010101001110101011101001/01111100101010100100011010111101100001000/11010110110110011101101111001000000100000/00011100001010011010110001001100011110101/10100110100001100100100110010010000100001/11011101011101011111101000101000100101010/10010111011111100011101001101001000000100/00100100110111101001010000011110111110101/00111011010100011010000111110010100110101/10100100011111100100011010111110101101001/00010010001010001100111110010101110111010/00101100010000110010010101110110101110111/11101110111001000010111110110000100110001/01100000001101000111111010001101110101001/00100111001110000000101001000000011000010/11100000101000101101011011001001100111101/00110011101001101101001110001100110011101/00101000010000000111111100100100010010001/11011110010001011100010000110001111111000/00000000110011000110000100001000100011011/11111110101101100010111101111100101010101/10000010000100001000110011010111100011000/10111010100110000000100011001011111110111/10111010011000100011001000110000000100010/10111010010101110000101111110001110001101/10000010011001001011110010100111111101011/11111110101001111110111110011101110110010' },
 ];
-function renderResources() {
+/* Added resources (12/3, Daniel): leads add a link, a scanned QR code or a picture, with a title and a description
+ * (Add a resource, at the bottom of the list). The server keeps them on the Resources tab of the OnSite Data sheet
+ * (Code.gs api_resources) and draws each link or scanned QR again as a clean QR, so they look like the two above.
+ * The last list is kept on the device, so the page opens at once and works with a weak signal. */
+const RES_KIND = {
+  link: { color: '#2563eb', icon: 'link', label: 'Link' },
+  qr: { color: '#7c3aed', icon: 'qr', label: 'QR code' },
+  picture: { color: '#d97706', icon: 'pic', label: 'Picture' },
+};
+let resAdded = store.get('resAdded') || [];
+const resPics = {};   // id -> JPEG data URL, fetched once per app open
+const resNorm = x => Object.assign({ color: (RES_KIND[x.kind] || RES_KIND.link).color, icon: (RES_KIND[x.kind] || RES_KIND.link).icon }, x);
+const resAll = () => RESOURCES.concat(resAdded.map(resNorm));
+function resLoad() {
+  return call('api_resources', AUTH ? AUTH.token : '').then(r => {
+    if (!r || !r.ok || !Array.isArray(r.list)) return;
+    const was = JSON.stringify(resAdded);
+    resAdded = r.list; store.set('resAdded', resAdded);
+    if (JSON.stringify(resAdded) !== was && mode === 'res') renderResources(true);
+  }).catch(() => {});
+}
+function renderResources(noLoad) {
   setTitle('Resources');
-  $('#main').innerHTML = '<div class="res"><div class="res-intro">Tap one to show its QR code or share it.</div>' + RESOURCES.map(r =>
-    '<button class="rpill" data-res="' + r.id + '"><span class="ri" style="background:' + r.color + '">' + (I[r.icon] || I.link) + '</span>' +
-    '<span class="rt"><b>' + esc(r.name) + '</b><span class="s">' + esc(r.sub) + '</span></span><span class="chev">' + I.chev + '</span></button>').join('') + '</div>';
+  const pill = r => '<button class="rpill" data-res="' + esc(r.id) + '"><span class="ri" style="background:' + r.color + '">' + (I[r.icon] || I.link) + '</span>' +
+    '<span class="rt"><b>' + esc(r.name) + '</b><span class="s">' + esc(r.sub || (RES_KIND[r.kind] || {}).label || '') + '</span></span><span class="chev">' + I.chev + '</span></button>';
+  $('#main').innerHTML = '<div class="res"><div class="res-intro">Tap one to show its QR code or share it.</div>' + resAll().map(pill).join('') +
+    (isLead() ? '<button class="rpill radd" id="resAdd"><span class="ri">' + I.plus + '</span><span class="rt"><b>Add a resource</b><span class="s">A link, a QR code or a picture</span></span></button>' : '') + '</div>';
   $('#main').querySelectorAll('[data-res]').forEach(b => { b.onclick = () => openResource(b.dataset.res); });
+  if ($('#resAdd')) $('#resAdd').onclick = () => resAddOpen();
+  if (!noLoad) resLoad();
 }
 /** The share picture: name on top, the QR, the note under it, FACTORY TOWN at the bottom (1080 x 1350 PNG). */
 function resPng(r) {
@@ -2522,27 +2579,194 @@ function resPng(r) {
     c.toBlob(b => done(b ? new File([b], r.name.replace(/[^A-Za-z0-9]+/g, '-') + '-QR.png', { type: 'image/png' }) : null), 'image/png');
   });
 }
+const resFileName = r => (r.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Resource');
 function openResource(id) {
-  const r = RESOURCES.find(x => x.id === id);
+  const r = resAll().find(x => x.id === id);
   if (!r) return;
-  let file = null;
-  resPng(r).then(f => { file = f; });   // ready long before anyone taps Share, so the share sheet opens straight from the tap
+  const pic = r.kind === 'picture', web = r.added ? !!r.web : true;
+  let file = null, rmArmed = false;
+  if (!pic) resPng(r).then(f => { file = f; });   // ready long before anyone taps Share, so the share sheet opens straight from the tap
+  const picBox = pic ? '<div class="res-pic" id="resPic">' + (resPics[r.id] ? '<img alt="" src="' + resPics[r.id] + '">' : 'Loading picture…') + '</div>' : '';
   $('#modal').innerHTML = '<div class="overlay" id="resOv"><div class="sheet res-sheet"><button class="close" id="resX" aria-label="Close">' + I.x + '</button>' +
-    '<div class="mname">' + esc(r.name) + '</div><div class="msub">' + esc(r.note) + '</div>' +
-    (r.qr ? '<div class="res-qr">' + qrSvg(r.qr, 290) + '</div>' : '') +
-    '<div class="res-url">' + esc(r.url.replace(/^https?:\/\//, '')) + '</div>' +
+    '<div class="mname">' + esc(r.name) + '</div>' + (r.note ? '<div class="msub">' + esc(r.note) + '</div>' : '<div style="height:10px"></div>') +
+    picBox + (!pic && r.qr ? '<div class="res-qr">' + qrSvg(r.qr, 290) + '</div>' : '') +
+    (r.url ? (web ? '<div class="res-url">' + esc(r.url.replace(/^https?:\/\//, '')) + '</div>' : '<div class="res-text">' + esc(r.url) + '</div>') : '') +
     '<button class="bigset ishare" id="resShare">' + I.share + 'Share</button>' +
-    '<a class="bigset" href="' + esc(r.url) + '" target="_blank" rel="noopener">' + I.link + 'Open link</a></div></div>';
+    (r.url && web ? '<a class="bigset" href="' + esc(r.url) + '" target="_blank" rel="noopener">' + I.link + 'Open link</a>' : '') +
+    (r.added && isLead() ? '<button class="bigset" id="resRm" style="color:var(--red)">Remove</button>' : '') +
+    (r.added && r.by ? '<div class="res-by">Added by ' + esc(r.by) + (r.at ? ', ' + esc(new Date(r.at).toLocaleDateString([], { month: 'numeric', day: 'numeric' })) : '') + '</div>' : '') +
+    '</div></div>';
   const close = () => { $('#modal').innerHTML = ''; };
   $('#resX').onclick = close;
   $('#resOv').onclick = e => { if (e.target.id === 'resOv') close(); };
+  const usePic = d => {
+    resPics[r.id] = d;
+    const box = $('#resPic');
+    if (box) box.innerHTML = '<img alt="" src="' + d + '">';
+    fetch(d).then(x => x.blob()).then(b => { file = new File([b], resFileName(r) + '.jpg', { type: 'image/jpeg' }); }).catch(() => {});
+  };
+  if (pic) {
+    if (resPics[r.id]) usePic(resPics[r.id]);
+    else call('api_resourcePic', AUTH ? AUTH.token : '', r.id).then(x => { if (x && x.ok) usePic(x.photo); else if ($('#resPic')) $('#resPic').textContent = (x && x.msg) || 'Could not load the picture.'; })
+      .catch(() => { if ($('#resPic')) $('#resPic').textContent = 'No connection. Close and try again.'; });
+  }
   $('#resShare').onclick = () => {
-    const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(r.url) : Promise.reject()).then(() => toast('Link copied.'), () => toast(r.url, 6000));
+    const save = () => { if (!file) return toast('The picture is still loading. Try again in a moment.'); const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); toast('Picture saved.'); };
+    if (pic && !navigator.share) return save();
+    const copy = () => !r.url ? save() :
+      (navigator.clipboard ? navigator.clipboard.writeText(r.url) : Promise.reject()).then(() => toast(web ? 'Link copied.' : 'Copied.'), () => toast(r.url, 6000));
     if (!navigator.share) return copy();
-    const withPic = file && navigator.canShare && navigator.canShare({ files: [file] });
-    const data = withPic ? { files: [file], title: r.name, text: r.name + '\n' + r.url } : { title: r.name, text: r.name, url: r.url };
+    const withFile = file && navigator.canShare && navigator.canShare({ files: [file] });
+    const text = r.name + (r.url ? '\n' + r.url : '');
+    const data = withFile ? { files: [file], title: r.name, text: text } : web && r.url ? { title: r.name, text: r.name, url: r.url } : { title: r.name, text: text };
+    if (pic && !withFile && !r.url) return toast('The picture is still loading. Try again in a moment.');
     navigator.share(data).catch(err => { if (!err || err.name !== 'AbortError') copy(); });
   };
+  if ($('#resRm')) $('#resRm').onclick = () => {
+    const b = $('#resRm');
+    if (!rmArmed) { rmArmed = true; b.textContent = 'Tap again to remove it for everyone'; b.classList.add('red'); b.style.color = ''; return; }
+    b.disabled = true; b.textContent = 'Removing…';
+    call('api_resourceRemove', AUTH.token, r.id).then(x => {
+      if (!x || !x.ok) { b.disabled = false; b.textContent = 'Remove'; rmArmed = false; b.classList.remove('red'); return toast((x && x.msg) || 'Could not remove it.'); }
+      resAdded = x.list || resAdded.filter(y => y.id !== r.id); store.set('resAdded', resAdded);
+      close(); toast('Removed.'); if (mode === 'res') renderResources(true);
+    }).catch(() => { b.disabled = false; b.textContent = 'Remove'; rmArmed = false; b.classList.remove('red'); toast('No connection. Try again.'); });
+  };
+}
+
+/* ---- Add a resource (leads) ----
+ * Pick Link, Scan a QR code or Picture, then a title and a description. A scanned QR keeps only its text (usually a
+ * link): the server draws it again as a clean QR. Pictures are shrunk to 1600 px JPEGs here before they are sent. */
+let ra = null, rsStream = null, rsTimer = 0;
+function rsStop() { clearTimeout(rsTimer); rsTimer = 0; if (rsStream) { rsStream.getTracks().forEach(t => t.stop()); rsStream = null; } }
+async function qrFrom(src, w, h, max) {
+  try { if (detector) { const f = await detector.detect(src); if (f && f[0] && f[0].rawValue) return f[0].rawValue; } } catch (e) {}
+  if (!window.jsQR || !w) return '';
+  const k = Math.min(1, (max || 900) / Math.max(w, h)), cw = Math.round(w * k), ch = Math.round(h * k), c = document.createElement('canvas');
+  c.width = cw; c.height = ch;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(src, 0, 0, cw, ch);
+  const r = jsQR(g.getImageData(0, 0, cw, ch).data, cw, ch, { inversionAttempts: 'attemptBoth' });
+  return r ? r.data : '';
+}
+const loadImg = f => new Promise((ok, no) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u; });
+function resAddOpen() {
+  if (!isLead()) return toast(VIEW_ONLY_MSG);
+  ra = { step: 'kind', kind: '', title: '', desc: '', url: '', photo: '', opId: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) };
+  raDraw();
+}
+function raClose() { rsStop(); ra = null; $('#modal').innerHTML = ''; }
+function raKeep() {   // keep what was typed before redrawing
+  [['raTitle', 'title'], ['raDesc', 'desc'], ['raUrl', 'url']].forEach(([id, k]) => { const el = $('#' + id); if (el) ra[k] = el.value; });
+}
+function raDraw(err) {
+  if (!ra) return;
+  rsStop();
+  const head = t => '<div class="overlay" id="raOv"><div class="sheet ra-sheet"><button class="close" id="raX" aria-label="Close">' + I.x + '</button>' + t;
+  const kind = (k, title, sub) => '<button class="ra-kind" data-k="' + k + '"><span class="ri" style="background:' + RES_KIND[k].color + '">' + I[RES_KIND[k].icon] + '</span><span><b>' + title + '</b><span class="s">' + sub + '</span></span></button>';
+  let h;
+  if (ra.step === 'kind') {
+    h = head('<div class="mname">Add a resource</div><div class="msub">What are you adding?</div><div class="ra-kinds">' +
+      kind('link', 'Paste a link', 'A web page or form. We make its QR code.') +
+      kind('qr', 'Scan a QR code', 'From a sign or a photo. We redraw it cleanly.') +
+      kind('picture', 'Add a picture', 'A map, a flyer, a menu. Shared as the picture.') + '</div>');
+  } else if (ra.step === 'scan') {
+    h = head('<div class="mname">Scan the QR code</div><div class="msub">Hold it inside the square.</div>' +
+      '<div class="rs-cam"><video id="rsVid" playsinline muted autoplay></video><div class="rs-frame"></div><div class="rs-msg" id="rsMsg">Starting camera…</div></div>' +
+      '<label class="bigset" style="cursor:pointer">' + I.pic + 'Use a photo of the QR instead<input id="rsFile" type="file" accept="image/*" hidden></label>' +
+      '<button class="bigset" id="raBack">Back</button><div class="ra-err">' + esc(err || '') + '</div>');
+  } else {
+    const k = ra.kind, got = k === 'qr' ? '<div class="ra-got"><span class="qrmini">' + I.qr + '</span><span class="t">' + esc(ra.url) + '</span><button id="raAgain">Scan again</button></div>'
+      : k === 'picture' ? (ra.photo ? '<div class="ra-got"><span class="qrmini"><img alt="" src="' + ra.photo + '"></span><span class="t">Picture ready</span><label class="bigset" style="width:auto;min-height:0;margin:0;padding:10px 14px;border-radius:14px;font-size:15px;background:#fff;cursor:pointer">Change<input id="raPicIn" type="file" accept="image/*" hidden></label></div>'
+        : '<label class="bigset" style="cursor:pointer">' + I.camera + 'Take or choose a picture<input id="raPicIn" type="file" accept="image/*" hidden></label>') : '';
+    const urlIn = lbl => '<label class="field"><span>' + lbl + '</span><input id="raUrl" type="url" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="https://" value="' + esc(ra.url) + '"></label>';
+    const sub = k === 'link' ? 'Paste the link. The QR code is made for you.' : k === 'qr' ? 'Got it. The QR code is redrawn cleanly when you add it.' : 'People share the picture itself. Add a link too if it has one.';
+    h = head('<div class="mname">' + (k === 'link' ? 'Add a link' : k === 'qr' ? 'Add a QR code' : 'Add a picture') + '</div><div class="msub">' + sub + '</div>' + got +
+      (k === 'link' ? urlIn('Link') : '') +
+      '<label class="field"><span>Title</span><input id="raTitle" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="e.g. Lockers" value="' + esc(ra.title) + '"></label>' +
+      '<label class="field"><span>Description (optional)</span><textarea id="raDesc" maxlength="300" placeholder="' + (k === 'picture' ? 'Shown under the title' : 'Shown under the title and on the shared picture') + '">' + esc(ra.desc) + '</textarea></label>' +
+      (k === 'picture' ? urlIn('Link (optional)') : '') +
+      '<div class="ra-err" id="raErr">' + esc(err || '') + '</div>' +
+      '<button class="bigset dark" id="raSave">' + I.check + 'Add resource</button><button class="bigset" id="raBack">Back</button>');
+  }
+  $('#modal').innerHTML = h + '</div></div>';
+  $('#raX').onclick = raClose;
+  $('#raOv').onclick = e => { if (e.target.id === 'raOv') raClose(); };
+  document.querySelectorAll('.ra-kind').forEach(b => { b.onclick = () => { ra.kind = b.dataset.k; ra.step = ra.kind === 'qr' ? 'scan' : 'form'; raDraw(); }; });
+  if ($('#raBack')) $('#raBack').onclick = () => { raKeep(); ra.step = ra.step === 'scan' && ra.url ? 'form' : 'kind'; if (ra.step === 'kind') { ra.url = ''; ra.photo = ''; } raDraw(); };
+  if ($('#raAgain')) $('#raAgain').onclick = () => { raKeep(); ra.step = 'scan'; raDraw(); };
+  if ($('#raPicIn')) $('#raPicIn').onchange = e => { raKeep(); const f = e.target.files && e.target.files[0]; if (f) raPicture(f); };
+  if ($('#raSave')) $('#raSave').onclick = raSave;
+  if (ra.step === 'scan') raScan();
+  if (ra.step === 'form' && !err) { const first = $('#' + (ra.kind === 'link' && !ra.url ? 'raUrl' : ra.title ? 'raDesc' : 'raTitle')); if (first && !(ra.kind === 'picture' && !ra.photo)) setTimeout(() => first.focus(), 50); }
+}
+function raGot(text) {
+  rsStop();
+  if (!ra || ra.step !== 'scan') return;
+  if (navigator.vibrate) navigator.vibrate(40);
+  ra.url = String(text).trim(); ra.step = 'form'; raDraw();
+}
+async function raScan() {
+  const msg = t => { const m = $('#rsMsg'); if (m) m.textContent = t; };
+  $('#rsFile').onchange = async e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    msg('Reading the photo…');
+    try {
+      const im = await loadImg(f);
+      const t = await qrFrom(im, im.naturalWidth, im.naturalHeight, 1000) || await qrFrom(im, im.naturalWidth, im.naturalHeight, 1800);
+      if (t) return raGot(t);
+      msg(''); raDraw('No QR code found in that photo. Try a closer one, or scan it with the camera.');
+    } catch (err) { raDraw('That photo could not be opened.'); }
+  };
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return msg('No camera here. Use a photo of the QR instead.');
+  try {
+    rsStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  } catch (err) { return msg('Camera blocked. Allow the camera, or use a photo of the QR instead.'); }
+  const v = $('#rsVid');
+  if (!v || !ra || ra.step !== 'scan') return rsStop();
+  v.srcObject = rsStream;
+  try { await v.play(); } catch (e) {}
+  msg('');
+  const tick = async () => {
+    if (!rsStream || !document.body.contains(v)) return rsStop();
+    if (v.readyState >= 2) { const t = await qrFrom(v, v.videoWidth, v.videoHeight, 720); if (t) return raGot(t); }
+    rsTimer = setTimeout(tick, 150);
+  };
+  tick();
+}
+async function raPicture(f) {
+  try {
+    const im = await loadImg(f), w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement('canvas');
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(im, 0, 0, c.width, c.height);
+    ra.photo = c.toDataURL('image/jpeg', 0.85);
+    raDraw();
+  } catch (err) { raDraw('That picture could not be opened. Try another one.'); }
+}
+function raSave() {
+  raKeep();
+  const fix = u => { u = String(u || '').trim(); return u && !/^[a-z][a-z0-9+.-]*:/i.test(u) && /^[^\s]+\.[^\s]+$/.test(u) ? 'https://' + u : u; };
+  if (ra.kind !== 'qr') ra.url = fix(ra.url);
+  const bad = ra.kind === 'link' && !/^https?:\/\/\S+\.\S+$/i.test(ra.url) ? (ra.url ? 'That link does not look right. It should start with https://' : 'Paste the link first.')
+    : ra.kind === 'picture' && !ra.photo ? 'Take or choose a picture first.'
+    : ra.kind === 'picture' && ra.url && !/^https?:\/\/\S+\.\S+$/i.test(ra.url) ? 'That link does not look right. It should start with https://'
+    : !ra.title.trim() ? 'Give it a title.' : '';
+  if (bad) return raDraw(bad);
+  const b = $('#raSave');
+  b.disabled = true; b.innerHTML = 'Adding…';
+  const op = { opId: ra.opId, title: ra.title, desc: ra.desc, kind: ra.kind, url: ra.url, photo: ra.kind === 'picture' ? ra.photo : '' };
+  call('api_resourceAdd', AUTH.token, op).then(x => {
+    if (!x || !x.ok) { if (x && x.readOnly) { raClose(); return toast(x.msg); } return raDraw((x && x.msg) || 'Could not add it. Try again.'); }
+    resAdded = x.list || resAdded; store.set('resAdded', resAdded);
+    if (ra.kind === 'picture' && x.added) resPics[x.added] = ra.photo;
+    const id = x.added;
+    raClose(); toast('Added for everyone.');
+    if (mode === 'res') renderResources(true);
+    if (id) openResource(id);
+  }).catch(() => { if (ra) raDraw('No connection. Try again.'); });
 }
 
 /* ============ wristbands ============ */
