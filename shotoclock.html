@@ -37,6 +37,24 @@ header{position:fixed;left:0;right:0;top:0;z-index:20;transition:padding .2s eas
 .brand{font-size:13px;font-weight:800;letter-spacing:.14em;color:var(--pink);text-transform:uppercase;display:flex;align-items:center;gap:8px}
 .sync{width:9px;height:9px;border-radius:50%;background:var(--green);display:inline-block}
 .sync.off{background:var(--red)} .sync.busy{background:#f59e0b}
+/* TCP bridge pill (12/3): green = a laptop is sending punches, red = none checking in, grey = paused on purpose */
+.bpill{display:inline-flex;align-items:center;gap:9px;height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #bbf7d0;background:#f0fdf4;color:#166534;font-size:15px;font-weight:800;flex:none;white-space:nowrap;transition:height .2s}
+.bpill .bd{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(34,197,94,.2);flex:none}
+.bpill.down{border-color:#fecaca;background:#fef2f2;color:#b91c1c}
+.bpill.down .bd{background:var(--red);box-shadow:0 0 0 3px rgba(239,68,68,.2)}
+.bpill.paused{border-color:var(--line);background:#f4f4f5;color:#52525b}
+.bpill.paused .bd{background:#a1a1aa;box-shadow:none}
+.bpill .bs{display:none}
+header.compact .bpill{height:36px;font-size:13px}
+@media (max-width:620px){ .bpill .bt{display:none} .bpill .bs{display:inline} .bpill{padding:0 12px;height:40px} }
+.blist{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.brow{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px solid var(--line);border-radius:18px;background:#fff}
+.brow.on{border-color:#86efac;background:#f0fdf4}
+.brow .bd{width:12px;height:12px;border-radius:50%;background:#a1a1aa;flex:none}
+.brow .bd.g{background:var(--green)} .brow .bd.y{background:#f59e0b} .brow .bd.r{background:var(--red)}
+.brow .bn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.brow .bn b{font-size:18px} .brow .bn small{font-size:14px;color:var(--muted);font-weight:600}
+.brow .pbtn{height:44px;font-size:15px;padding:0 14px}
 h1{margin:2px 0 0;font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-.02em;max-height:80px;transition:max-height .2s ease,opacity .15s ease,margin .2s ease}
 .hsub{font-size:14px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:24px;transition:max-height .2s ease,opacity .15s ease,margin .2s ease}
 header.compact{padding-top:calc(8px + var(--safe-t));padding-bottom:8px}
@@ -519,6 +537,7 @@ body.mlock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
     <h1 id="evName" class="fit">Loading…</h1>
     <div class="hsub" id="evSub"></div>
   </div>
+  <button class="bpill hidden" id="bridgePill" aria-label="TCP bridge"></button>
   <button class="iconbtn hidden" id="homeBtn" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></button>
   <button class="iconbtn" id="gearBtn" aria-label="Settings"></button>
 </header>
@@ -647,7 +666,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '69';
+const BUILT_VERSION = '70';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -665,9 +684,9 @@ function call(fn, ...args) {
   return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
 }
 
-// The 25 radios, same list and order as RADIOS in Code.gs.
+// The radios (26 since 12/3: Oasis), same list and order as RADIOS in Code.gs.
 const RADIO_NAMES = ['Aria', 'Daniel', 'Base', 'Dispatch - Roamers', 'Dispatch - Medical', 'Zone Lead',
-  'South Lead', 'VIP Lead', 'North Lead', 'GS Container', 'Box Office Lead', 'Box 2', 'Box - Dice',
+  'South Lead', 'VIP Lead', 'North Lead', 'GS Container', 'Box Office Lead', 'Box 2', 'Box - Dice', 'Oasis',
   'GS 1', 'GS 2', 'GS 3', 'GS 4', 'GS 5', 'GS 6', 'GS 7', 'GS 8', 'GS 9', 'GS 10', 'GS 11', 'GS 12'];
 const blankRadios = () => RADIO_NAMES.map(n => ({ name: n, person: '', since: '' }));
 // The 25 scanners, same list and order as SCANNERS in Code.gs.
@@ -726,8 +745,12 @@ const Mock = (() => {
   const save = () => { db.version = String(Date.now()); LS.set('shotMockDb4', db); };
   const clone = o => JSON.parse(JSON.stringify(o));
   const rej = msg => ({ ok:false, msg, state: clone(db) });
+  // Sample bridge for test mode: one active laptop, one on standby.
+  const mockBridge = { st: 'up', holder: 'Base Laptop', devices: [
+    { id: 'demoA', name: 'Base Laptop', ago: 2000, active: true, paused: false, ver: '1.8.3' },
+    { id: 'demoB', name: 'Box Office Laptop', ago: 4000, active: false, paused: false, ver: '1.8.3' }] };
   const api = {
-    api_getState(v) { db = LS.get('shotMockDb4', db); return v === db.version ? { same:true } : clone(db); },
+    api_getState(v) { db = LS.get('shotMockDb4', db); return v === db.version ? { same:true, bridge: clone(mockBridge) } : Object.assign(clone(db), { bridge: clone(mockBridge) }); },
     api_punch(op) {
       const p = db.people.find(x => x.id === op.id); if (!p) return rej('Not found');
       const t = curShift(p, new Date(op.ts)).t, st = statusOf(t);
@@ -751,6 +774,7 @@ const Mock = (() => {
     api_refreshRoster() { const keep = db.people; db = Object.assign(seed(), { pairs: db.pairs }); db.people.forEach(p => { const k = keep.find(x => x.id === p.id); if (k) p.shifts = k.shifts || []; }); save(); return { ok:true, state: clone(db), msg:'Roster updated: ' + db.event.name + ' (' + db.people.length + ' staff)' }; },
     api_refreshSchedule() { const z = {}; db.pairs.forEach(p => z[p.key] = p.zone); db.pairs = seed().pairs.map(p => Object.assign(p, { zone: z[p.key] || '' })).concat(db.pairs.filter(p => p.kind === 'solo')); save(); return { ok:true, state: clone(db), msg:'Loaded 12 teams from "Staff Schedule"' }; },
     api_bridgeStatus() { return { lastSeen: '' }; },
+    api_bridgeUse(op) { mockBridge.devices.forEach(d => { d.active = d.id === op.id; }); const a = mockBridge.devices.find(d => d.active); mockBridge.holder = a.name; mockBridge.devices.sort((x, y) => y.active - x.active); return { ok:true, bridge: clone(mockBridge) }; },
     api_switchDay(key) { if ((db.radios || []).concat(db.scanners || []).some(r => r.person)) return rej('Return all radios and scanners to base before switching days.'); db.activeDay = key; save(); return { ok:true, state: clone(db), msg: 'Now on ' + (db.days.find(d => d.key === key) || {}).label }; },
     api_sendSignOut() { return { ok:true, state: clone(db), msg: 'Demo: sign out sheet would be emailed to Aria and Gabriel.' }; },
     api_closeOut() { db.closedOut = true; save(); return { ok:true, state: clone(db), msg: 'Demo: punches synced to the Master Timesheet. Closed out.' }; },
@@ -955,9 +979,57 @@ async function poll() {
   try {
     const res = await call('api_getState', S.server ? S.server.version : '');
     S.online = true;
+    if (res && res.bridge) { S.bridge = res.bridge; bridgePill(); }
     if (res && !res.same) { setServer(res); renderAll(); }
   } catch (e) { S.online = false; }
   S.polling = false; syncDot();
+}
+/* ---- TCP bridge pill (Daniel 12/3): top right. Bridge connected (green), Bridge disconnected (red, no laptop
+ * checking in), Bridge paused (grey: off in Settings, or Pause pressed on the laptop). Tap it: which laptops are checking
+ * in, which one is active, and (leads) Make active on another one. ---- */
+function bridgePill() {
+  const el = $('#bridgePill'), b = S.bridge; if (!el) return;
+  if (!b || b.st === 'off') { el.classList.add('hidden'); return; }
+  const lab = b.st === 'up' ? 'Bridge connected' : b.st === 'paused' ? 'Bridge paused' : 'Bridge disconnected';
+  const html = `<span class="bd"></span><span class="bt">${lab}</span><span class="bs">Bridge</span>`;
+  el.className = 'bpill ' + b.st;
+  if (el.innerHTML !== html) el.innerHTML = html;
+  el.setAttribute('aria-label', lab);
+}
+function openBridge() {
+  const b = S.bridge || { st: 'down', devices: [] }, devs = b.devices || [];
+  const ago = ms => ms < 60000 ? Math.max(1, Math.round(ms / 1000)) + ' s ago' : Math.round(ms / 60000) + ' min ago';
+  const head = b.st === 'up' ? `<b style="color:var(--green)">Connected.</b> Punches go to TimeClock Plus through <b>${esc(b.holder)}</b>.`
+    : b.st === 'paused' ? (b.why === 'app' ? '<b>Paused in Settings.</b> New punches are not sent to TimeClock Plus.' : `<b>Paused on ${esc(b.holder || 'the laptop')}.</b> Punches wait until someone presses Resume on that laptop.`)
+    : '<b style="color:var(--red)">Disconnected.</b> No laptop is checking in. Open the TCP webclock tab on the base laptop with the bridge on.';
+  const row = d => {
+    const live = d.ago < 45000;
+    const what = d.paused ? 'Paused on the laptop' : d.active ? 'Active: sending punches' : live ? 'Standby' : 'Not checking in';
+    const can = !VIEW_ONLY && !d.active && !d.paused && live && b.why !== 'app';
+    return `<div class="brow ${d.active && !d.paused ? 'on' : ''}"><span class="bd ${d.paused ? '' : d.active ? 'g' : live ? 'y' : 'r'}"></span>
+      <div class="bn"><b class="fit">${esc(d.name)}</b><small>${what} · checked in ${ago(d.ago)}${d.ver ? ' · v' + esc(d.ver) : ''}</small></div>
+      ${can ? `<button class="pbtn" data-pact="use" data-id="${esc(d.id)}" data-name="${esc(d.name)}">Make active</button>` : ''}</div>`;
+  };
+  popOpen(`<div class="mname">TCP Bridge</div><div class="msub">${head}</div>
+    <div class="blist">${devs.length ? devs.map(row).join('') : '<div class="psub">No laptop has checked in in the last 10 minutes.</div>'}</div>
+    ${b.why === 'app' && !VIEW_ONLY ? `<button class="big green" data-pact="on">Turn the bridge back on</button>` : ''}
+    <div class="psub">Only one laptop sends punches at a time. Make active hands the punches to that laptop; the other one goes on Standby.</div>`,
+    async (act, el) => {
+      if (act === 'on') {
+        if (!confirm('Turn on the TCP bridge?\n\nNew punches start going to TimeClock Plus through the base laptop again. Punches made while it was off are not sent.')) return;
+        popClose(); bridgeSwitch(true); return;
+      }
+      if (act === 'use') {
+        if (!confirm('Make ' + el.dataset.name + ' the active TCP bridge?\n\nIt starts sending punches within a few seconds. The other laptop goes on Standby.')) return;
+        el.disabled = true; el.textContent = 'Switching…';
+        try {
+          const r = await call('api_bridgeUse', { id: el.dataset.id });
+          if (r && r.bridge) { S.bridge = r.bridge; bridgePill(); }
+          if (r && r.ok) toast(el.dataset.name + ' is now the active bridge'); else toast((r && r.msg) || 'Could not switch.', true);
+        } catch (e) { toast('Could not reach Google. Try again.', true); }
+        openBridge();
+      }
+    });
 }
 function syncDot() {
   const d = $('#syncDot');
@@ -2495,7 +2567,7 @@ document.addEventListener('click', async e => {
     if (a.dataset.sact === 'bridgeon' && confirm('Turn on the TCP bridge?\n\nNew punches start going to TimeClock Plus through the base laptop again. Punches made while it was off are not sent.')) bridgeSwitch(true);
     if (a.dataset.sact === 'schedule') runRefresh('api_refreshSchedule', 'Refreshing partners from the Master Timesheet…');
     if (a.dataset.sact === 'clear' && confirm('Move every team back to Available?')) runRefresh('api_clearPlacements', 'Clearing placements…');
-    if (a.dataset.sact === 'radiobase' && confirm('Return all 25 radios to base? Use this at the start or end of the night.')) runRefresh('api_radiosToBase', 'Returning radios…');
+    if (a.dataset.sact === 'radiobase' && confirm('Return all ' + RADIO_NAMES.length + ' radios to base? Use this at the start or end of the night.')) runRefresh('api_radiosToBase', 'Returning radios…');
     if (a.dataset.sact === 'scannerbase' && confirm('Return all ' + SCANNER_NAMES.length + ' scanners to base? Use this at the start or end of the night.')) runRefresh('api_scannersToBase', 'Returning scanners…');
     return;
   }
@@ -2528,6 +2600,7 @@ async function bridgeSwitch(on) {
     if (r && r.ok) toast('TCP bridge ' + (r.on ? 'on' : 'off') + (r.skipped ? '. ' + r.skipped + ' waiting punch' + (r.skipped === 1 ? '' : 'es') + ' skipped: enter in TCP by hand.' : '.'));
     else toast((r && r.msg) || 'Nothing changed.', true);
     const st = await call('api_getState', '');
+    if (st && st.bridge) { S.bridge = st.bridge; bridgePill(); }
     if (st && !st.same) setServer(st);
   } catch (e) { toast('Could not reach Google. Check the connection and try again.', true); }
   $('#busy').classList.add('hidden');
@@ -2600,6 +2673,7 @@ $('#tabPlace').onclick = () => { if (S.edit) savePartners(); S.view = 'place'; S
 $('#tabRadio').onclick = () => { if (S.edit) savePartners(); S.view = 'radio'; S.settingsOpen = false; LS.set('shotView', 'radio'); scrollTo(0, 0); renderAll(); };
 // 11/16 (v53): inside OnSite the gear opens OnSite's Settings, the one Settings for both apps (./?settings=shot).
 // Waiting punches are sent first when online; any still queued go out next time Shot O'clock opens.
+$('#bridgePill').onclick = () => { if (!S.pop && !S.modal) openBridge(); };
 $('#gearBtn').onclick = async () => {
   if (S.edit) savePartners();
   if (IN_ONSITE) {
