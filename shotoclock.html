@@ -147,6 +147,29 @@ nav button.on.scanner{color:var(--teal);background:var(--teal-t)}
 .cropbtns .big{flex:1;margin:0;min-height:76px;font-size:24px;border-radius:22px}
 .cropov .big.ghost{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.2)}
 .cropx{background:none;border:0;color:rgba(255,255,255,.7);font-size:18px;font-weight:700;padding:8px 16px}
+/* 12/3: details under the big photo (position, shows worked from the Gates Tracker) */
+.overlay.bigavov{overflow-y:auto}
+.bigavov .bigavbox{max-height:100%;width:min(92vw,560px)}
+.bigavov .bigav,.bigavov .bigavwrap{width:min(70vw,44vh,400px);height:auto}
+.bigavov .bigav{height:min(70vw,44vh,400px)}
+.bigavov .bigavi{font-size:min(20vw,13vh,120px)}
+.bigavpos{margin-top:4px;color:rgba(255,255,255,.75);font-size:17px;font-weight:700}
+.bigavd{margin:16px auto 0;padding:16px 16px 14px;border-radius:24px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);color:#fff;text-align:left}
+.swh{display:flex;align-items:baseline;gap:10px;font-size:17px;font-weight:700;color:rgba(255,255,255,.8)}
+.swh b{font-size:34px;font-weight:900;color:#fff;line-height:1}
+.swl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;max-height:30vh;overflow-y:auto}
+.swl span{padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.14);font-size:15px;font-weight:700;white-space:nowrap}
+.swnote{margin-top:8px;font-size:15px;color:rgba(255,255,255,.6);font-weight:600}
+/* 12/3: pencil menu, iPhone action sheet style */
+.overlay.actov{display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(17,17,24,.45)}
+.actsh{width:min(100%,520px);display:flex;flex-direction:column;gap:10px;margin-bottom:env(safe-area-inset-bottom)}
+.actg{background:rgba(250,250,252,.97);border-radius:18px;overflow:hidden;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.actt{padding:14px 16px;text-align:center;font-size:14px;font-weight:600;color:#8e8e93;border-bottom:1px solid rgba(60,60,67,.18)}
+.actg button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:62px;font-size:20px;font-weight:500;color:#007aff;background:none;border:0;border-top:1px solid rgba(60,60,67,.18)}
+.actg button:first-of-type{border-top:0}
+.actg button svg{width:22px;height:22px}
+.actg button:active{background:rgba(0,0,0,.06)}
+.actcancel{min-height:62px;border-radius:18px;background:#fff;border:0;font-size:20px;font-weight:700;color:#007aff}
 .mav{display:block;width:104px;height:104px;border-radius:50%;object-fit:cover;margin:0 auto 12px;background:#e4e4e7}
 .pill .st{font-size:16px;font-weight:600;color:var(--muted)}
 .pill.in{background:var(--blue-t);border-color:#bfdbfe}.pill.in::before{background:var(--blue)}.pill.in .st{color:var(--blue)}
@@ -668,7 +691,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '72';
+const BUILT_VERSION = '73';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -769,6 +792,7 @@ const Mock = (() => {
     api_place(op) { applyOp(db, { type:'place', key: op.key, zone: op.zone || '' }); save(); return { ok:true, state: clone(db) }; },
     api_moveOff(op) { applyOp(db, Object.assign({}, op, { type:'moveoff' })); save(); return { ok:true, state: clone(db) }; },
     api_savePhoto() { return { ok:true, id:'' }; },
+    api_showsWorked(name) { const all = ['Time Warp 4/25', 'FIFA', "Zed's Dead 8/1", 'Labor Day 9/5-9/6', 'Hocus Pocus 10/30-11/1', 'Unreal + Odesza 11/13-11/14']; const n = String(name || '').length % 7; return { ok:true, found:true, shows: all.slice(0, n), count: Math.min(n, all.length) }; },
     api_hide(op) { applyOp(db, Object.assign({}, op, { type:'hide' })); db.hidden[op.id].by = 'Demo'; save(); return { ok:true, state: clone(db) }; },
     api_unhide(op) { applyOp(db, Object.assign({}, op, { type:'unhide' })); save(); return { ok:true, state: clone(db) }; },
     api_postpone(op) { applyOp(db, Object.assign({}, op, { type:'postpone' })); if (db.postponed[op.id]) db.postponed[op.id].by = 'Demo'; save(); return { ok:true, state: clone(db) }; },
@@ -2382,33 +2406,75 @@ document.addEventListener('pointerdown', e => {
     if (onPhoto) openPhoto(id); else if (S.view === 'time' && S.filter === 'soon') openPostpone(id); else openHide(id);
   }, PILL_HOLD_MS) };
 });
-/** Big round staff photo with the name under it. Tap anywhere to close. Leads get a pencil on the rim: new photo. */
+/** Big round staff photo with the name under it, their position, and the shows they have worked (12/3, from the
+ *  Gates Tracker's Main Roster). Tap anywhere to close. Leads get a pencil on the rim: adjust, retake or upload. */
+const showsCache = {};   // roster name -> { at, r }: shows worked, kept 10 minutes on this device
 function openPhoto(id) {
   const p = person(id); if (!p) return;
   const u = photoUrl(p, 900);
-  if (!u && VIEW_ONLY) return;
-  S.pop = { onAct: act => { if (act === 'edit') pickPhoto(id); } };
+  S.pop = { onAct: act => { if (act === 'edit') openPhotoMenu(id); } };
+  const pos = [p.position, p.group].filter(Boolean).filter((v, i, a) => a.findIndex(x => String(x).toLowerCase() === String(v).toLowerCase()) === i).join(' · ');
   $('#modalRoot').innerHTML = `<div class="overlay bigavov" data-pact="close"><div class="bigavbox"><div class="bigavwrap">`
     + (u ? `<img class="bigav" src="${esc(u)}" alt="" referrerpolicy="no-referrer" draggable="false">` : `<div class="bigav bigavi">${esc(initials(p.show || p.name))}</div>`)
-    + (VIEW_ONLY ? '' : `<button class="bigaved" data-pact="edit" aria-label="Take a new photo">${I.pencil}</button>`)
+    + (VIEW_ONLY ? '' : `<button class="bigaved" data-pact="edit" aria-label="Edit photo">${I.pencil}</button>`)
     + `</div><div class="bigavn">${esc(p.show || p.name)}</div>`
-    + (VIEW_ONLY ? '' : `<div class="bigavh">${u ? 'Tap the pencil for a new photo' : 'No photo yet. Tap the pencil to take one'}</div>`)
+    + (pos ? `<div class="bigavpos">${esc(pos)}</div>` : '')
+    + `<div class="bigavd" id="bigavd"><div class="swh"><b>…</b>shows worked</div><div class="swnote">Checking the Gates Tracker…</div></div>`
     + `</div></div>`;
+  const draw = r => {
+    const box = $('#bigavd'); if (!box || !S.pop) return;
+    if (!r || !r.ok) { box.innerHTML = `<div class="swnote">Shows worked is not available right now.</div>`; return; }
+    if (!r.found) { box.innerHTML = `<div class="swnote">Not found on the Gates Tracker's Main Roster.</div>`; return; }
+    box.innerHTML = `<div class="swh"><b>${r.count}</b>${r.count === 1 ? 'show' : 'shows'} worked</div>`
+      + (r.count ? `<div class="swl">${r.shows.map(s => `<span>${esc(s)}</span>`).join('')}</div>` : `<div class="swnote">No shows on the tracker yet.</div>`);
+  };
+  const c = showsCache[p.name];
+  if (c && Date.now() - c.at < 600000) return draw(c.r);
+  call('api_showsWorked', p.name).then(r => { if (r && r.ok) showsCache[p.name] = { at: Date.now(), r }; draw(r); }).catch(() => draw(null));
+}
+/** Pencil (12/3): Adjust this photo (zoom and move the current one), Take a new photo, or Choose from Photos. */
+function openPhotoMenu(id) {
+  const p = person(id); if (!p) return;
+  const has = !!photoUrl(p, 160);
+  S.pop = { onAct: act => {
+    if (act === 'adjust') adjustPhoto(id);
+    else if (act === 'camera') { popClose(); pickPhoto(id, 'camera'); }
+    else if (act === 'library') { popClose(); pickPhoto(id, 'library'); }
+    else if (act === 'back') openPhoto(id);
+  } };
+  $('#modalRoot').innerHTML = `<div class="overlay actov" data-pact="bg"><div class="actsh"><div class="actg">`
+    + `<div class="actt">Photo for ${esc(p.show || p.name)}</div>`
+    + (has ? `<button data-pact="adjust">Adjust this photo</button>` : '')
+    + `<button data-pact="camera">Take a new photo</button>`
+    + `<button data-pact="library">Choose from Photos</button>`
+    + `</div><button class="actcancel" data-pact="back">Cancel</button></div></div>`;
+}
+/** Opens the current photo in the move and scale screen. Zooming in works; zooming out stops at the saved frame. */
+async function adjustPhoto(id) {
+  const p = person(id); if (!p) return;
+  const u = localPhotos[p.id] || photoUrl(p, 2000);
+  if (!u) return pickPhoto(id, 'camera');
+  const box = $('.actt'); if (box) box.textContent = 'Opening the photo…';
+  try {
+    const r = await fetch(u, { mode: 'cors', cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    openCrop(id, await r.blob(), 'adjust');
+  } catch (err) { popClose(); toast('Could not open the photo. Try again, or take a new one.', true); }
 }
 /* ---- New staff photo (11/17): pencil > camera > move and scale inside the circle > Save photo.
  * Saved by the server to the tracker's Profile Pictures folder as "First Last.jpg", 800 x 800 JPEG. ---- */
 const PHOTO_OUT = 800;
-function pickPhoto(id) {
+function pickPhoto(id, how) {
   document.querySelectorAll('input.photopick').forEach(x => x.remove());
   const inp = document.createElement('input');
   inp.type = 'file'; inp.accept = 'image/*'; inp.className = 'photopick';
-  inp.setAttribute('capture', 'environment');   // straight to the back camera; the camera's own button flips it
+  if (how !== 'library') inp.setAttribute('capture', 'environment');   // camera: straight to the back camera; its own button flips it
   inp.style.cssText = 'position:fixed;left:-9999px;opacity:0';
   document.body.appendChild(inp);
-  inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if (f) openCrop(id, f); };
+  inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if (f) openCrop(id, f, how === 'library' ? 'library' : 'camera'); };
   inp.click();
 }
-function openCrop(id, file) {
+function openCrop(id, file, from) {
   const p = person(id); if (!p) return;
   const url = URL.createObjectURL(file), img = new Image();
   img.onerror = () => { URL.revokeObjectURL(url); toast('Could not open that photo. Try again.', true); };
@@ -2416,13 +2482,13 @@ function openCrop(id, file) {
     const done = () => { URL.revokeObjectURL(url); };
     S.pop = { onAct: (act, btn) => {
       if (act === 'cancel') { done(); popClose(); }
-      else if (act === 'retake') { done(); pickPhoto(id); }
+      else if (act === 'retake') { done(); if (from === 'camera' || !from) pickPhoto(id, 'camera'); else if (from === 'library') pickPhoto(id, 'library'); else openPhotoMenu(id); }
       else if (act === 'save') saveCrop(p, img, view, btn, done);
     } };
     $('#modalRoot').innerHTML = `<div class="overlay cropov"><div class="croph">${esc(p.show || p.name)}</div><div class="crops">Drag to move, pinch or slide to zoom</div>`
       + `<div class="cropst"><img alt="" draggable="false"><div class="cropmask"></div></div>`
       + `<input class="cropzoom" type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom">`
-      + `<div class="cropbtns"><button class="big ghost" data-pact="retake">Retake</button><button class="big green" data-pact="save">Save photo</button></div>`
+      + `<div class="cropbtns"><button class="big ghost" data-pact="retake">${from === 'library' ? 'Choose another' : from === 'adjust' ? 'New photo' : 'Retake'}</button><button class="big green" data-pact="save">Save photo</button></div>`
       + `<button class="cropx" data-pact="cancel">Cancel</button></div>`;
     const st = $('.cropst'), im = st.querySelector('img'), zoom = $('.cropzoom');
     const W = st.clientWidth, w = img.naturalWidth, h = img.naturalHeight, minS = W / Math.min(w, h);
