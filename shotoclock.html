@@ -344,7 +344,7 @@ nav button.on.scanner{color:var(--teal);background:var(--teal-t)}
 .venue{padding:14px;display:flex;flex-direction:column;gap:12px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.g21{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}   /* General Roaming, GS, Box Office (12/3), lined up with the gates */
+.g21{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}   /* Box Office, GS, General Roaming (12/3), lined up with the gates */
 .zone{position:relative;min-width:0;border-radius:22px;border:2px dashed;padding:12px 12px 14px;min-height:150px;display:flex;flex-direction:column;gap:10px;transition:background .12s,border-color .12s}
 .zone .zh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.zone .zh>div{min-width:0;flex:1}
 .zone .zt{font-size:19px;font-weight:900;letter-spacing:-.01em;line-height:1.1}
@@ -668,7 +668,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '71';
+const BUILT_VERSION = '72';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -1170,7 +1170,7 @@ function schedDue(st, p) {
  * Everyone clocked in whose next scheduled break is inside the 5-minute ring (or already due and not gone yet),
  * in one column per spot on the Staff Placements map. Only spots with someone due get a column; a team that is
  * not on the map goes under Not placed. Same pills, rings and tap as Time Tracking. */
-const zoneKind = z => ([].concat(ZONES.top, ZONES.mid, [ZONES.roam], [ZONES.gs], [ZONES.box], ZONES.gates, ZONES.dirs).find(x => x[0] === z) || [])[2] || '';   // ZONES is defined further down
+const zoneKind = z => ([].concat(ZONES.top, ZONES.mid, [ZONES.box], [ZONES.gs], [ZONES.roam], ZONES.gates, ZONES.dirs).find(x => x[0] === z) || [])[2] || '';   // ZONES is defined further down
 function soonList(st, now) {
   const zoneOf = {};
   placeItems(st).forEach(it => { if (!it.grey) (it.mem || []).forEach(m => { if (m.id) zoneOf[m.id] = it.zone || ''; }); });
@@ -1546,7 +1546,7 @@ const ZONES = {
   gates: [['South Gate','','gate'],['VIP Gate','','gate'],['North Gate','','gate']],
   dirs: [['South Directional','','dir'],['VIP Directional','','dir'],['North Directional','','dir']],
 };
-const ALL_ZONES = [].concat(ZONES.top, ZONES.mid, [ZONES.roam], [ZONES.gs], [ZONES.box], ZONES.gates, ZONES.dirs).map(z => z[0]);
+const ALL_ZONES = [].concat(ZONES.top, ZONES.mid, [ZONES.box], [ZONES.gs], [ZONES.roam], ZONES.gates, ZONES.dirs).map(z => z[0]);
 function chipHtml(it) {
   const bl = it.gone ? { txt: it.gone, late: false } : it.grey ? backLabel(it.back, Date.now()) : null;
   const back = bl ? `<span class="bk ${bl.late ? 'late' : ''} ${it.gone ? 'gone' : ''}">${esc(bl.txt)}</span>` : '';
@@ -1692,7 +1692,7 @@ function mapHtml(items, html) {
       <div class="venue">
         <div class="g4">${ZONES.top.map(z).join('')}</div>
         <div class="g3">${ZONES.mid.map(z).join('')}</div>
-        <div class="g21">${z(ZONES.roam)}${z(ZONES.gs)}${z(ZONES.box)}</div>
+        <div class="g21">${z(ZONES.box)}${z(ZONES.gs)}${z(ZONES.roam)}</div>
         <div class="g3">${ZONES.gates.map(z).join('')}</div>
       </div>
       <div class="wall"></div>
