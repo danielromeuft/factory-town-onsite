@@ -160,6 +160,43 @@ nav button.on.scanner{color:var(--teal);background:var(--teal-t)}
 .swl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;max-height:30vh;overflow-y:auto}
 .swl span{padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.14);font-size:15px;font-weight:700;white-space:nowrap}
 .swnote{margin-top:8px;font-size:15px;color:rgba(255,255,255,.6);font-weight:600}
+/* 12/4: Shot O'clock history under shows worked: shows > nights > one night */
+.overlay.bigavov{align-items:flex-start;justify-content:flex-start;background:rgba(17,17,24,.93)}
+.bigavov .bigavbox{margin:auto;max-height:none}
+.phl{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.phrow{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:16px;border:0;background:rgba(255,255,255,.12);color:#fff;text-align:left;font:inherit;cursor:pointer}
+.phrow:active{background:rgba(255,255,255,.22)}
+.phn{flex:1;font-size:18px;font-weight:800}
+.phs{font-size:14px;font-weight:600;color:rgba(255,255,255,.65);white-space:nowrap}
+.phgo{font-size:24px;font-weight:700;color:rgba(255,255,255,.5)}
+.phback{border:0;background:none;color:rgba(255,255,255,.75);font:inherit;font-size:16px;font-weight:700;padding:2px 0;cursor:pointer}
+.phtitle{margin-top:4px;font-size:24px;font-weight:900}
+.phdays{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.phdays button{padding:9px 14px;border-radius:999px;border:2px solid rgba(255,255,255,.25);background:none;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.phdays button.on{background:#fff;color:#18181b;border-color:#fff}
+.phday{margin-top:14px;scroll-margin-top:16px}
+.phsum{font-size:16px;font-weight:700}
+.phpos{margin-top:2px;font-size:14px;font-weight:600;color:rgba(255,255,255,.6)}
+.phsec em{font-style:normal;text-transform:none;letter-spacing:0}
+.phsec{margin:16px 0 6px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+.phbar{position:relative;display:flex;align-items:center;gap:8px;margin-top:6px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.08);overflow:hidden}
+.phbar i{position:absolute;left:0;top:0;bottom:0;background:rgba(96,165,250,.45);border-radius:12px}
+.phbar.off i{background:rgba(255,255,255,.18)}
+.phbar.brk i{background:rgba(251,191,36,.35)}
+.phz,.pht{position:relative;z-index:1;font-size:16px;font-weight:800}
+.phz{flex:1}
+.phwarn{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(251,191,36,.16);color:#fde68a;font-size:14px;font-weight:600}
+.phseg{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px}
+.phseg span{width:172px;flex:none;white-space:nowrap;color:rgba(255,255,255,.7);font-weight:600}
+.phseg b{flex:1;font-weight:800}
+.phseg em{font-style:normal;font-weight:700;color:rgba(255,255,255,.7)}
+.phk{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:15px}
+.phk span{color:rgba(255,255,255,.7);font-weight:600}
+.phlog div{display:flex;gap:10px;align-items:baseline;padding:5px 0;font-size:15px;border-bottom:1px solid rgba(255,255,255,.06)}
+.phlog span{width:72px;flex:none;color:rgba(255,255,255,.6);font-weight:700}
+.phlog i{font-style:normal;width:20px;flex:none}
+.phlog b{font-weight:700}
+.phlog em{font-style:normal;font-weight:600;color:rgba(255,255,255,.55)}
 /* 12/3: pencil menu, iPhone action sheet style */
 .overlay.actov{display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(17,17,24,.45)}
 .actsh{width:min(100%,520px);display:flex;flex-direction:column;gap:10px;margin-bottom:env(safe-area-inset-bottom)}
@@ -694,7 +731,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '77';
+const BUILT_VERSION = '78';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -796,6 +833,14 @@ const Mock = (() => {
     api_moveOff(op) { applyOp(db, Object.assign({}, op, { type:'moveoff' })); save(); return { ok:true, state: clone(db) }; },
     api_savePhoto() { return { ok:true, id:'' }; },
     api_showsWorked(name) { const all = ['Time Warp 4/25', 'FIFA', "Zed's Dead 8/1", 'Labor Day 9/5-9/6', 'Hocus Pocus 10/30-11/1', 'Unreal + Odesza 11/13-11/14']; const n = String(name || '').length % 7; return { ok:true, found:true, shows: all.slice(0, n), count: Math.min(n, all.length) }; },
+    api_personShows() { return { ok:true, shows:[{ key:'2026-12-01', name:'Factory Basel', from:'Tue 12/1', to:'Fri 12/4', days:[{ night:'2026-12-03', day:'Thu 12/3' }, { night:'2026-12-04', day:'Fri 12/4' }] }, { key:'2026-11-13', name:'Unreal + Odesza', from:'Fri 11/13', to:'Sat 11/14', days:[{ night:'2026-11-13', day:'Fri 11/13' }] }] }; },
+    api_personDay(name, night) { const d = night === '2026-12-04'; const T = h => new Date(Date.UTC(2026, 11, d ? 5 : 4, h[0], h[1])).toISOString();
+      return { ok:true, night, day: d ? 'Fri 12/4' : 'Thu 12/3', position:'Ticket Scan', live:false, approx: !d, logStart:'2026-12-04', last: d ? null : { zone:'South Gate', team:'Team 3', at:'' },
+        times:{ in:T([1,30]), b1o:T([6,7]), b1i:T([6,56]), b2o:'', b2i:'', out:T([8,53]) },
+        segs: d ? [{ zone:'South Gate', from:T([1,30]), to:T([3,0]), mins:90 }, { zone:'Stage 1', from:T([3,0]), to:T([6,7]), mins:187 }, { zone:'Available', from:T([6,56]), to:T([7,10]), mins:14 }, { zone:'North Gate', from:T([7,10]), to:T([8,53]), mins:103 }] : [{ zone:'South Gate', from:T([1,30]), to:T([8,53]), mins:395 }],
+        totals: d ? [{ zone:'Stage 1', mins:187 }, { zone:'North Gate', mins:103 }, { zone:'South Gate', mins:90 }, { zone:'Break', mins:49 }, { zone:'Available', mins:14 }] : [{ zone:'South Gate', mins:395 }, { zone:'Break', mins:49 }],
+        radios: d ? [{ item:'Gate 4', out:T([1,35]), back:T([8,50]) }] : [], scanners:[{ item:'South 5', out:T([2,54]), back:T([8,52]) }],
+        log:[{ t:T([1,30]), kind:'punch', text:'Clocked in' }, { t:T([2,54]), kind:'scanner', text:'Took scanner South 5' }, { t:T([3,0]), kind:'place', text:'Moved from South Gate to Stage 1', by:'Gabe' }, { t:T([6,7]), kind:'punch', text:'Break 1 out' }, { t:T([6,7]), kind:'place', text:'Left Stage 1 for break' }, { t:T([6,56]), kind:'punch', text:'Back from break 1' }, { t:T([8,53]), kind:'punch', text:'Clocked out' }] }; },
     api_hide(op) { applyOp(db, Object.assign({}, op, { type:'hide' })); db.hidden[op.id].by = 'Demo'; save(); return { ok:true, state: clone(db) }; },
     api_unhide(op) { applyOp(db, Object.assign({}, op, { type:'unhide' })); save(); return { ok:true, state: clone(db) }; },
     api_postpone(op) { applyOp(db, Object.assign({}, op, { type:'postpone' })); if (db.postponed[op.id]) db.postponed[op.id].by = 'Demo'; save(); return { ok:true, state: clone(db) }; },
@@ -2415,15 +2460,18 @@ const showsCache = {};   // roster name -> { at, r }: shows worked, kept 10 minu
 function openPhoto(id) {
   const p = person(id); if (!p) return;
   const u = photoUrl(p, 900);
-  S.pop = { onAct: act => { if (act === 'edit') openPhotoMenu(id); } };
+  const H = { name: p.name, shows: null, show: '', night: '', day: null };
+  S.pop = { onAct: (act, a) => { if (act === 'edit') openPhotoMenu(id); else histPick(H, act, a); } };
   const pos = [p.position, p.group].filter(Boolean).filter((v, i, a) => a.findIndex(x => String(x).toLowerCase() === String(v).toLowerCase()) === i).join(' · ');
   $('#modalRoot').innerHTML = `<div class="overlay bigavov" data-pact="close"><div class="bigavbox"><div class="bigavwrap">`
     + (u ? `<img class="bigav" src="${esc(u)}" alt="" referrerpolicy="no-referrer" draggable="false">` : `<div class="bigav bigavi">${esc(initials(p.show || p.name))}</div>`)
     + (VIEW_ONLY ? '' : `<button class="bigaved" data-pact="edit" aria-label="Edit photo">${I.pencil}</button>`)
     + `</div><div class="bigavn">${esc(p.show || p.name)}</div>`
     + (pos ? `<div class="bigavpos">${esc(pos)}</div>` : '')
-    + `<div class="bigavd" id="bigavd"><div class="swh"><b>…</b>shows worked</div><div class="swnote">Checking the Gates Tracker…</div></div>`
+    + `<div class="bigavd" id="bigavd" data-pact="stay"><div class="swh"><b>…</b>shows worked</div><div class="swnote">Checking the Gates Tracker…</div></div>`
+    + `<div class="bigavd phist" id="phist" data-pact="stay"></div>`
     + `</div></div>`;
+  histDraw(H); histStart(H);
   const draw = r => {
     const box = $('#bigavd'); if (!box || !S.pop) return;
     if (!r || !r.ok) { box.innerHTML = `<div class="swnote">Shows worked is not available right now.</div>`; return; }
@@ -2435,6 +2483,76 @@ function openPhoto(id) {
   if (c && Date.now() - c.at < 600000) return draw(c.r);
   call('api_showsWorked', p.name).then(r => { if (r && r.ok) showsCache[p.name] = { at: Date.now(), r }; draw(r); }).catch(() => draw(null));
 }
+/* ---- Shot O'clock history (Daniel 12/4): under shows worked, every show this person clocked in on in Shot O'clock.
+ * Tap a show for its nights, tap a night for its placements (time in each, breaks taken out), radios, scanners and
+ * one event log. Placement moves are logged from Fri 12/4 (server BUILD 71); earlier nights only kept the last
+ * placement of the night, so they say so. */
+const histCache = {};   // 'shows|name' or 'day|name|night' -> { at, r }, 5 minutes on this device
+const hmA = iso => iso ? new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
+const durTxt = m => m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm';
+function histGet(key, fn, ...args) {
+  const c = histCache[key];
+  if (c && Date.now() - c.at < 300000) return Promise.resolve(c.r);
+  return call(fn, ...args).then(r => { if (r && r.ok) histCache[key] = { at: Date.now(), r }; return r; });
+}
+function histStart(H) {
+  histGet('shows|' + H.name, 'api_personShows', H.name).then(r => { H.shows = r && r.ok ? r.shows : null; H.err = !(r && r.ok); histDraw(H); })
+    .catch(() => { H.err = true; histDraw(H); });
+}
+function histPick(H, act, a) {
+  if (act === 'phs') { H.show = a.dataset.k; H.night = ''; H.day = null; histDraw(H); return true; }
+  if (act === 'phback') { H.show = ''; H.night = ''; H.day = null; histDraw(H); return true; }
+  if (act === 'phd') {
+    const n = a.dataset.n; if (H.night === n) return true;
+    H.night = n; H.day = 'load'; histDraw(H);
+    histGet('day|' + H.name + '|' + n, 'api_personDay', H.name, n).then(r => { if (H.night === n) { H.day = r || { ok: false }; histDraw(H, true); } })
+      .catch(() => { if (H.night === n) { H.day = { ok: false }; histDraw(H, true); } });
+    return true;
+  }
+  return act === 'stay';
+}
+function histDraw(H, scroll) {
+  const box = $('#phist'); if (!box || !S.pop) return;
+  const head = `<div class="swh"><b>${H.shows ? H.shows.length : '…'}</b>${H.shows && H.shows.length === 1 ? 'show' : 'shows'} in Shot O'clock</div>`;
+  if (H.err) { box.innerHTML = head.replace('<b>…</b>', '') + `<div class="swnote">History is not available right now.</div>`; return; }
+  if (!H.shows) { box.innerHTML = head + `<div class="swnote">Loading…</div>`; return; }
+  if (!H.shows.length) { box.innerHTML = head + `<div class="swnote">No nights clocked in on Shot O'clock yet.</div>`; return; }
+  const sh = H.shows.find(s => s.key === H.show);
+  if (!sh) {
+    box.innerHTML = head + `<div class="phl">${H.shows.map(s => `<button class="phrow" data-pact="phs" data-k="${esc(s.key)}">
+      <span class="phn">${esc(s.name)}</span><span class="phs">${s.days.length} ${s.days.length === 1 ? 'night' : 'nights'} · ${esc(s.from === s.to ? s.from : s.from + ' to ' + s.to)}</span><span class="phgo">›</span></button>`).join('')}</div>`;
+    return;
+  }
+  box.innerHTML = `<button class="phback" data-pact="phback">‹ All shows</button><div class="phtitle">${esc(sh.name)}</div>`
+    + `<div class="phdays">${sh.days.map(d => `<button class="${d.night === H.night ? 'on' : ''}" data-pact="phd" data-n="${esc(d.night)}">${esc(d.day)}</button>`).join('')}</div>`
+    + (H.night ? `<div class="phday" id="phday">${histDay(H.day)}</div>` : `<div class="swnote">Pick a night.</div>`);
+  if (scroll) { const el = $('#phday'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+}
+function histDay(r) {
+  if (r === 'load') return `<div class="swnote">Loading the night…</div>`;
+  if (!r || !r.ok) return `<div class="swnote">${esc((r && r.msg) || 'This night could not be loaded. Try again.')}</div>`;
+  const t = r.times || {};
+  const brk = [[t.b1o, t.b1i], [t.b2o, t.b2i]].filter(b => b[0]).map(b => hmA(b[0]) + ' to ' + (b[1] ? hmA(b[1]) : 'now'));
+  const noZone = r.approx && !(r.last && r.last.zone);
+  const nm = z => noZone && z === 'Available' ? 'Not saved' : z;
+  const tot = (r.totals || []).map(x => Object.assign({}, x, { zone: nm(x.zone) }));
+  const work = tot.filter(x => x.zone !== 'Break'), max = Math.max(1, ...tot.map(x => x.mins));
+  const sum = work.reduce((a, x) => a + x.mins, 0);
+  const bar = x => `<div class="phbar${x.zone === 'Break' ? ' brk' : /^(Available|Not saved)$/.test(x.zone) ? ' off' : ''}"><span class="phz">${esc(x.zone)}</span><span class="pht">${durTxt(x.mins)}</span><i style="width:${Math.max(4, Math.round(x.mins / max * 100))}%"></i></div>`;
+  const kit = (list, one) => list && list.length ? list.map(k => `<div class="phk"><b>${esc(one)} ${esc(k.item)}</b><span>${hmA(k.out)} to ${k.back ? hmA(k.back) : 'not returned'}</span></div>`).join('')
+    : `<div class="swnote">No ${one.toLowerCase()}.</div>`;
+  const ICON = { punch: '⏱', place: '📍', radio: '📻', scanner: '📟' };
+  return `<div class="phsum">${t.in ? 'In ' + hmA(t.in) : 'No clock-in'}${brk.length ? ' · Break ' + brk.join(', ') : ''}${t.out ? ' · Out ' + hmA(t.out) : r.live ? ' · Still on' : ''}</div>`
+    + (r.position ? `<div class="phpos">${esc(r.position)}</div>` : '')
+    + `<div class="phsec">Time in each placement${sum ? ' · <em>' + durTxt(sum) + ' worked</em>' : ''}</div>`
+    + (tot.length ? tot.map(bar).join('') : `<div class="swnote">No clock-in this night.</div>`)
+    + (r.approx ? `<div class="phwarn">${noZone ? 'No placement was saved for this night (placements are cleared at the end of the night). '
+      : 'Only the last placement of the night was saved before ' + esc(dayTxt(r.logStart)) + ', so this shows that one placement' + (r.last && r.last.at ? ' (set ' + hmA(r.last.at) + ')' : '') + '. '}Every move is logged from ${esc(dayTxt(r.logStart))} on.</div>` : '')
+    + ((r.segs || []).length > 1 ? `<div class="phsec">Placements</div>` + r.segs.map(s => `<div class="phseg"><span>${hmA(s.from)} to ${hmA(s.to)}</span><b>${esc(nm(s.zone))}</b><em>${durTxt(s.mins)}</em></div>`).join('') : '')
+    + `<div class="phsec">Radios</div>${kit(r.radios, 'Radio')}<div class="phsec">Scanners</div>${kit(r.scanners, 'Scanner')}`
+    + `<div class="phsec">Event log</div>` + ((r.log || []).length ? `<div class="phlog">${r.log.map(x => `<div><span>${hmA(x.t)}</span><i>${ICON[x.kind] || '•'}</i><b>${esc(x.text)}${x.by ? `<em> · ${esc(x.by)}</em>` : ''}</b></div>`).join('')}</div>` : `<div class="swnote">Nothing logged.</div>`);
+}
+const dayTxt = key => { const d = new Date(String(key) + 'T12:00:00'); return isNaN(d) ? String(key) : d.toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric' }).replace(',', ''); };
 /** Pencil (12/3): Adjust this photo (zoom and move the current one), Take a new photo, or Choose from Photos. */
 function openPhotoMenu(id) {
   const p = person(id); if (!p) return;
