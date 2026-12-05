@@ -434,6 +434,7 @@ nav button.on.scanner{color:var(--teal);background:var(--teal-t)}
 .efab.save{background:var(--green);box-shadow:0 10px 26px rgba(22,163,74,.35)}
 .ebanner{background:#fefce8;border:2px solid #fde68a;color:#854d0e;border-radius:18px;padding:12px 14px;font-size:15px;font-weight:700;line-height:1.35;margin-bottom:14px}
 .ebanner b{color:#713f12}
+.chip.hot{outline:4px solid var(--green);outline-offset:3px}
 .pgrp{display:inline-flex;align-items:center;gap:6px;padding:4px;border-radius:999px;border:2px dashed #93c5fd;background:rgba(239,246,255,.7);max-width:100%;min-width:0}
 .zone .pgrp{width:100%;flex-wrap:wrap;border-radius:18px}
 .zone .pgrp .chip{flex:1 1 0;min-width:0}
@@ -731,7 +732,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '78';
+const BUILT_VERSION = '79';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -1623,7 +1624,8 @@ function chipHtml(it) {
   const bl = it.gone ? { txt: it.gone, late: false } : it.grey ? backLabel(it.back, Date.now()) : null;
   const back = bl ? `<span class="bk ${bl.late ? 'late' : ''} ${it.gone ? 'gone' : ''}">${esc(bl.txt)}</span>` : '';
   const mv = it.mv ? ` data-mv="${it.mv.at}" data-mvto="${esc(it.mv.to)}"` : '';
-  return `<div class="chip ${it.kind === 'lead' ? 'lead' : ''} ${it.grey ? 'grey' : ''} ${it.gone ? 'out' : ''} ${it.mv ? 'hasmv' : ''} ${S.selKey === it.key ? 'sel' : ''}" data-chip="${esc(it.key)}"${mv}${it.grey ? ' data-grey="1"' : ''}${it.due ? ` data-due="${it.due}"` : ''}${it.grey && it.back ? ` data-back="${it.back}"` : ''}><span class="n">${it.kind === 'lead' ? 'L' : esc(badge(it.num) || '•')}</span><span class="x fit">${it.lab || esc(it.label)}</span>${back}${it.mv ? `<span class="mv">${esc(moveText(it.mv.to, it.mv.at, Date.now()))}</span>` : ''}</div>`;
+  const tz = it.kind === 'team' && !it.grey && !it.gone && it.mem && it.mem.length === 2 ? ` data-drop="t:${esc(it.key)}"` : '';   // 12/4: trio target
+  return `<div class="chip ${it.kind === 'lead' ? 'lead' : ''} ${it.grey ? 'grey' : ''} ${it.gone ? 'out' : ''} ${it.mv ? 'hasmv' : ''} ${S.selKey === it.key ? 'sel' : ''}" data-chip="${esc(it.key)}"${tz}${mv}${it.grey ? ' data-grey="1"' : ''}${it.due ? ` data-due="${it.due}"` : ''}${it.grey && it.back ? ` data-back="${it.back}"` : ''}><span class="n">${it.kind === 'lead' ? 'L' : esc(badge(it.num) || '•')}</span><span class="x fit">${it.lab || esc(it.label)}</span>${back}${it.mv ? `<span class="mv">${esc(moveText(it.mv.to, it.mv.at, Date.now()))}</span>` : ''}</div>`;
 }
 
 /** Countdown for someone on break: "12:34" left, "back now" once due, "late X min" at 3+ minutes over. */
@@ -1784,8 +1786,7 @@ function mapHtml(items, html) {
 const pidOf = (col, m) => m.id || '?' + col + '|' + m.n;
 const normKey = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();   // same as norm_ in Code.gs
 const sigOf = units => { const o = {}; units.forEach(u => { const k = u.pids.slice().sort().join(',') + '@' + (u.zone || ''); u.pids.forEach(p => { o[p] = k; }); }); return o; };
-function startEdit() {
-  const st = V(true);   // names as on the schedule
+function buildEdit(st) {
   const items = placeItems(st).filter(i => i.kind !== 'lead' && i.mem && i.mem.length);
   const E = { names: {}, nums: {}, col: {}, pop: '', units: [] };
   items.forEach(it => {
@@ -1793,8 +1794,13 @@ function startEdit() {
     it.mem.forEach((m, i) => { E.names[pids[i]] = cap(m.n); E.nums[pids[i]] = it.num; E.col[pids[i]] = it.col; });
     E.units.push({ uid: uid(), zone: it.zone && ALL_ZONES.indexOf(it.zone) >= 0 ? it.zone : '', grey: it.grey, pids, anchor: '' });
   });
-  if (!E.units.length) { toast('No teams yet. Tap Refresh Partners in Settings first.', true); return; }
+  if (!E.units.length) return null;
   E.before = sigOf(E.units);
+  return E;
+}
+function startEdit() {
+  const E = buildEdit(V(true));   // names as on the schedule
+  if (!E) { toast('No teams yet. Tap Refresh Partners in Settings first.', true); return; }
   S.edit = E; S.selKey = null;
   if (navigator.vibrate) navigator.vibrate(15);
   renderAll();
@@ -1810,7 +1816,7 @@ function renderEdit(st) {
   const free = units.filter(u => !u.zone);
   const leads = placeItems(st).filter(i => i.kind === 'lead' && !i.zone);
   $('#placeView').innerHTML = `
-    <div class="ebanner"><b>Editing partners.</b> Drag a person onto someone to partner them up; their old partner goes solo right where they are. Drag a person onto the map to send them solo. Tap an empty spot or <b>Save</b> when you're done.</div>
+    <div class="ebanner"><b>Editing partners.</b> Drag a person onto someone to partner them up; their old partner goes solo right where they are. Drop someone on a pair to make a trio. Drag a person onto the map to send them solo. Tap an empty spot or <b>Save</b> when you're done.</div>
     <div class="tray" data-drop="">
       <div class="th"><span>Available · ${free.length}</span><span>${units.length - free.length} placed</span></div>
       <div class="tb">${free.map(unitHtml).join('') + leads.map(l => `<div class="chip lead fixed"><span class="n">L</span><span class="x fit">${esc(l.label)}</span></div>`).join('') || '<span style="color:var(--muted);font-weight:600;padding:12px">Everyone is placed.</span>'}</div>
@@ -1818,7 +1824,7 @@ function renderEdit(st) {
     ${mapHtml(units, unitHtml)}`;
   if (E.pop) setTimeout(() => { if (S.edit) S.edit.pop = ''; }, 600);
 }
-function editDrop(key, drop) {
+function editDrop(key, drop, trioOk) {
   const E = S.edit, pid = key.slice(2), nm = p => E.names[p] || 'They';
   S.selKey = null;
   const from = E.units.find(u => u.pids.indexOf(pid) >= 0);
@@ -1826,6 +1832,17 @@ function editDrop(key, drop) {
   if (drop && drop.indexOf('m:') === 0) {
     const tid = drop.slice(2), to = E.units.find(u => u.pids.indexOf(tid) >= 0);
     if (!to || to === from) { renderAll(); return; }
+    if (to.pids.length === 2 && !trioOk) {   // 12/4: dropped on a pair: a trio, or the usual swap
+      renderAll();
+      askTrio(nm(pid), to.pids.map(nm), () => {
+        from.pids = from.pids.filter(x => x !== pid);
+        to.pids = to.pids.concat(pid); to.grey = to.grey && from.grey;
+        E.units = E.units.filter(u => u.pids.length); E.pop = pid;
+        toast(to.pids.map(nm).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' are a trio.' + from.pids.map(x => ' ' + nm(x) + ' is solo.').join(''));
+        renderAll();
+      }, () => editDrop(key, drop, true), nm(tid));
+      return;
+    }
     from.pids = from.pids.filter(x => x !== pid);
     const booted = to.pids.filter(x => x !== tid);
     booted.forEach(x => E.units.push({ uid: uid(), zone: to.zone, grey: to.grey, pids: [x], anchor: '' }));
@@ -1842,6 +1859,45 @@ function editDrop(key, drop) {
     }
   }
   E.units = E.units.filter(u => u.pids.length);
+  renderAll();
+}
+/* ---- Trios (Daniel 12/4): drag one person onto a pair (on the board, or in Edit Partners) > "Do you want to create a trio?".
+ * Yes: the three share the pair's bubble and schedule column (three names in that Master Timesheet cell); the third
+ * person follows the team's Break A times. No: the usual swap (Edit Partners) or just a placement (board). ---- */
+function askTrio(who, pair, onYes, onNo, swapWith) {
+  popOpen(`<div class="mname">Do you want to create a trio?</div>
+    <div class="msub"><b>${esc(who)}</b> joins <b>${esc(pair.join(' & '))}</b> as a group of three.</div>
+    <button class="big green" data-pact="trio">${I.check}Create a trio</button>
+    <div class="psub">They share one bubble and one column on the Master Timesheet schedule. The third person takes the team's Break A times.</div>
+    <button class="big ghost" data-pact="no">${swapWith ? 'No, partner ' + esc(who) + ' with ' + esc(swapWith) + ' only' : 'No, just place ' + esc(who) + ' there'}</button>`,
+    act => { popClose(); if (act === 'trio') onYes(); else if (act === 'no') onNo(); });
+}
+/** Board drag: a one-person bubble over a two-person bubble (both working, not on break or out). */
+function trioPair(items, fromKey, toKey) {
+  const f = items.find(x => x.key === fromKey), t = items.find(x => x.key === toKey);
+  const ok = x => x && x.kind === 'team' && !x.grey && !x.gone && x.mem && x.col;
+  return ok(f) && ok(t) && f !== t && f.mem.length === 1 && t.mem.length === 2 ? { f, t } : null;
+}
+function trioDrop(fromKey, toKey) {
+  const items = placeItems(V()), tp = trioPair(items, fromKey, toKey);
+  const target = items.find(x => x.key === toKey);
+  if (!tp) { place(fromKey, target ? target.zone || '' : ''); return; }
+  renderAll();
+  askTrio(cap(tp.f.mem[0].n), tp.t.mem.map(m => cap(m.n)), () => makeTrio(fromKey, toKey), () => place(fromKey, tp.t.zone || ''));
+}
+function makeTrio(fromKey, toKey) {
+  const st = V(true), tp = trioPair(placeItems(st), fromKey, toKey), E = tp && buildEdit(st);
+  if (!E) { toast('That trio could not be made. Try Edit Partners.', true); renderAll(); return; }
+  const pid = pidOf(tp.f.col, tp.f.mem[0]), tid = pidOf(tp.t.col, tp.t.mem[0]);
+  const from = E.units.find(u => u.pids.indexOf(pid) >= 0), to = E.units.find(u => u.pids.indexOf(tid) >= 0);
+  if (!from || !to || from === to) { toast('That trio could not be made. Try Edit Partners.', true); renderAll(); return; }
+  from.pids = from.pids.filter(x => x !== pid);
+  to.pids = to.pids.concat(pid);
+  E.units = E.units.filter(u => u.pids.length);
+  const plan = planPartners(st, E);
+  if (!plan) { toast('No partner changes.'); renderAll(); return; }
+  queue({ type: 'partners', remove: plan.remove, add: plan.add, cols: plan.cols });
+  toast(to.pids.map(p => E.names[p]).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' are a trio. Updating the schedule on the Master Timesheet.');
   renderAll();
 }
 /**
@@ -1976,7 +2032,7 @@ function place(key, zone) {
 }
 
 /* drag and drop (touch + mouse via pointer events) + tap-to-place */
-const dropOn = (key, drop) => kitView() ? kitDrop(key, drop) : S.edit ? editDrop(key, drop) : place(key, drop);
+const dropOn = (key, drop) => kitView() ? kitDrop(key, drop) : S.edit ? editDrop(key, drop) : String(drop || '').indexOf('t:') === 0 ? trioDrop(key, drop.slice(2)) : place(key, drop);
 // Touch screens need a 0.3 second press (the bubble grows, then lifts) before it can be dragged,
 // so a normal swipe that starts on a bubble still scrolls the page. Mouse drags start right away.
 const HOLD_MS = 300;
@@ -2023,7 +2079,10 @@ document.addEventListener('pointermove', e => {
   e.preventDefault();
   drag.ghost.style.left = drag.x + 'px'; drag.ghost.style.top = drag.y + 'px';
   const el = document.elementFromPoint(drag.x, drag.y);
-  const hot = el && el.closest('[data-drop]');
+  let hot = el && el.closest('[data-drop]');
+  // A pair's bubble only takes a drop from one person (a trio); anything else lands in the zone around it.
+  if (hot && hot.dataset.drop.indexOf('t:') === 0 && !trioPair(drag.items || (drag.items = placeItems(V())), drag.key, hot.dataset.drop.slice(2)))
+    hot = hot.parentElement && hot.parentElement.closest('[data-drop]');
   if (hot !== drag.hot) { if (drag.hot) drag.hot.classList.remove('hot'); if (hot) hot.classList.add('hot'); drag.hot = hot; }
 }, { passive: false });
 function endDrag(e, cancel) {
