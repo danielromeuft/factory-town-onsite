@@ -732,7 +732,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '79';
+const BUILT_VERSION = '80';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -2153,7 +2153,10 @@ function renderKit(st, k) {
   const out = items.filter(r => r.person).reduce((a, r) => a + radioCount(r.name), 0);
   const q = (S[k.q] || '').trim().toLowerCase();
   const az = (a, b) => (a.first || a.name).localeCompare(b.first || b.name) || a.name.localeCompare(b.name);
-  const people = st.people.slice();
+  // Hidden for tonight (No-show, Dropped out, Other: Daniel 12/4) are left off too, unless they still hold one of these,
+  // so it can be returned.
+  const hid = st.hidden || {};
+  const people = st.people.filter(p => !hid[p.id] || held[p.id]);
   // Someone off the roster can still be holding a device (kept visible so it can be returned).
   Object.keys(held).forEach(id => { if (!people.some(p => p.id === id)) people.push({ id, name: cap(id), first: cap(id), group: '', t: {} }); });
   const holders = people.filter(p => held[p.id]).sort(az), rest = people.filter(p => !held[p.id]).sort(az);
