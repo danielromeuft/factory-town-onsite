@@ -102,6 +102,19 @@ nav button.on.scanner{color:var(--teal);background:var(--teal-t)}
 .ppgrid .big.hold{grid-column:1/-1;background:#fff7ed;color:#c2410c;border-color:#fdba74}
 .pplink{display:block;margin:18px auto 0;background:none;border:0;color:var(--muted);font-size:16px;font-weight:700;text-decoration:underline}
 .soon-col .pill{color:var(--ink)}
+/* Breaks (12/5): Breaking soon on top, On break below, partners side by side */
+.brk-h{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#c2410c;margin:4px 2px 10px}
+.brk-h b{min-width:28px;height:28px;padding:0 8px;border-radius:999px;background:currentColor;display:grid;place-items:center}
+.brk-h b i{font-style:normal;color:#fff;font-size:15px;letter-spacing:0}
+.brk-h.onb{color:var(--purple)}
+.brk-sep{border:0;border-top:2px solid var(--line);margin:26px 0 20px}
+.soon-cols{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.soon-col{gap:16px}
+.brk-team{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:10px}
+.brk-teams{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.brk-teams .brk-team{flex:1 1 calc(var(--n,1) * 230px);max-width:100%;border:2px solid var(--line);border-radius:var(--r);background:var(--soft);padding:10px}
+.brk-teams .pill{min-height:96px}
+.brk-empty{border:2px dashed var(--line);border-radius:var(--r);padding:18px 20px;text-align:center;color:var(--muted);font-size:17px;line-height:1.45}
 
 /* toolbar */
 .toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
@@ -732,7 +745,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '82';
+const BUILT_VERSION = '83';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -877,7 +890,7 @@ const S = {
   pending: LS.get('shotPending' + SK, []),
   view: LS.get('shotView', 'time') === 'soon' ? 'time' : LS.get('shotView', 'time'),
   settingsOpen: false,
-  filter: LS.get('shotView', 'time') === 'soon' ? 'soon' : 'all', q: '',
+  filter: LS.get('shotView', 'time') === 'soon' ? 'breaks' : 'all', q: '',
   modal: null, selKey: null, pop: null,
   online: true, flushing: false, polling: false,
 };
@@ -1192,11 +1205,13 @@ function renderTime(st) {
   const counts = { all: people.length, none: 0, in: 0, break: 0, out: 0 };
   people.forEach(p => { const s = statusOf(p.t); counts[s]++; });
   counts.soon = soonList(st, now).list.length;
-  const F = [['all','All'],['none','Not In'],['in','In'],['break','Break'],['out','Out'],['soon','Breaking Soon']];
-  const chipsHtml = F.map(([k, l]) => `<button class="fchip ${k === 'soon' ? 'soon' + (counts.soon ? ' has' : '') : ''} ${S.filter === k ? 'on' : ''}" data-f="${k}">${l}<b>${counts[k]}</b></button>`).join('');
+  // Breaks (Daniel 12/5): Break and Breaking Soon are one chip. Orange alert number = breaking in 5 minutes;
+  // with nobody due, the plain number is how many are on break.
+  counts.breaks = counts.soon || counts.break;
+  const F = [['all','All'],['none','Not In'],['in','In'],['breaks','Breaks'],['out','Out']];
+  const chipsHtml = F.map(([k, l]) => `<button class="fchip ${k === 'breaks' ? 'soon' + (counts.soon ? ' has' : '') : ''} ${S.filter === k ? 'on' : ''}" data-f="${k}">${l}<b>${counts[k]}</b></button>`).join('');
   if ($('#fchips').innerHTML !== chipsHtml) $('#fchips').innerHTML = chipsHtml;
-  // Breaking Soon (Daniel 12/3): a filter like the others, shown as columns by placement spot
-  if (S.filter === 'soon' && st.people.length) { const g = $('#pgrid'); g.className = ''; g.innerHTML = soonHtml(st, now, q); updatePillRings(); return; }
+  if (S.filter === 'breaks' && st.people.length) { const g = $('#pgrid'); g.className = ''; g.innerHTML = breaksHtml(st, now, q, people, timePill); updatePillRings(); return; }
   const list = people.filter(p => (S.filter === 'all' || statusOf(p.t) === S.filter) && (!q || (p.name + ' ' + (p.show || '')).toLowerCase().includes(q)));
   const g = $('#pgrid');
   if (!st.people.length) {
@@ -1206,7 +1221,9 @@ function renderTime(st) {
   g.className = 'grid';
   if (!list.length) { g.innerHTML = `<div class="empty" style="grid-column:1/-1">No one matches.</div>` + (q ? '' : hiddenHtml(st)); return; }
   const offNote = hidden && !q ? `<div class="offnote">${hidden} not on tonight's schedule ${hidden === 1 ? 'is' : 'are'} hidden. Search a name to find them.</div>` : '';
-  g.innerHTML = list.map(p => {
+  g.innerHTML = list.map(timePill).join('') + offNote + (S.filter === 'all' || q ? hiddenHtml({ people: st.people.filter(p => !q || (p.name + ' ' + (p.show || '')).toLowerCase().includes(q)), hidden: hid }) : '');
+  updatePillRings();
+  function timePill(p) {
     const s = statusOf(p.t), c = cls(p);
     let sub = VIEW_ONLY ? 'Not in' : 'Tap to clock in';
     let ret = '';
@@ -1224,8 +1241,7 @@ function renderTime(st) {
     const ring = s === 'break' ? ` bring" data-bd="${+dueAt(p.t)}` : due ? `" data-due="${due}" data-sub="${esc(sub)}` : '';
     if (off[p.id] && s === 'none') sub = 'Not on tonight\'s schedule';
     return `<button class="pill hasav ${c === 'none' ? '' : c}${ring}" data-id="${esc(p.id)}"><span class="avi">${esc(initials(p.show || p.name))}</span>${avImg(p, 'av', 160)}<span class="nm fit">${esc(p.show || p.name)}</span><span class="st fit${ret ? ' ' + ret : ''}">${esc(sub)}</span></button>`;
-  }).join('') + offNote + (S.filter === 'all' || q ? hiddenHtml({ people: st.people.filter(p => !q || (p.name + ' ' + (p.show || '')).toLowerCase().includes(q)), hidden: hid }) : '');
-  updatePillRings();
+  }
 }
 function breakSub(t, now) {
   const lm = lateMinutes(t, now);
@@ -1275,14 +1291,39 @@ function soonHtml(st, now, q) {
   }
   const cols = {};
   list.forEach(x => { (cols[x.zone] = cols[x.zone] || []).push(x); });
+  const teamRows = xs => byTeam(st, xs, x => x.p).map(g => `<div class="brk-team" style="--n:${g.length}">${g.map(pill).join('')}</div>`).join('');
   const order = ALL_ZONES.filter(z => cols[z]).concat(cols[''] ? [''] : []);
   const pill = x => {
     const p = x.p, back = p.t.b2i || p.t.b1i;
     const sub = back ? 'Returned · ' + fmtT(back) : 'In · ' + fmtT(p.t.in);
     return `<button class="pill hasav in" data-id="${esc(p.id)}" data-due="${x.due}" data-sub="${esc(sub)}"><span class="avi">${esc(initials(p.show || p.name))}</span>${avImg(p, 'av', 160)}<span class="nm fit">${esc(p.show || p.name)}</span><span class="st fit">${esc(sub)}</span></button>`;
   };
-  return `<div class="soon-note">Breaks due in the next 5 minutes, by where they are placed.</div><div class="soon-cols">` +
-    order.map(z => `<div class="soon-col ${z ? zoneKind(z) : 'none'}"><div class="soon-h"><span>${esc(z || 'Not placed')}</span><b><i>${cols[z].length}</i></b></div>${cols[z].map(pill).join('')}</div>`).join('') + `</div>` + hold;
+  return `<div class="soon-note">Due in the next 5 minutes, by where they are placed. Partners are side by side.</div><div class="soon-cols">` +
+    order.map(z => `<div class="soon-col ${z ? zoneKind(z) : 'none'}"><div class="soon-h"><span>${esc(z || 'Not placed')}</span><b><i>${cols[z].length}</i></b></div>${teamRows(cols[z])}</div>`).join('') + `</div>` + hold;
+}
+/** Groups items so partners (a team or trio on the placements schedule) sit together, keeping the list's order:
+ *  a team goes where its first member falls. */
+function byTeam(st, items, pOf) {
+  const teamOf = {};
+  (st.pairs || []).filter(t => t.kind !== 'lead').forEach((t, i) => (t.members || []).forEach(m => { if (m.id) teamOf[m.id] = 't' + i; }));
+  const groups = [], at = {};
+  items.forEach(x => { const id = pOf(x).id, k = teamOf[id] || 'p' + id;
+    if (at[k] == null) { at[k] = groups.length; groups.push([]); } groups[at[k]].push(x); });
+  return groups;
+}
+/* ============ render: Breaks (Daniel 12/5) ============
+ * Break and Breaking Soon in one page: Breaking soon on top (columns by spot, long-press to postpone), then On break,
+ * partners side by side, soonest back from break first so they are quick to find and clock in. */
+function breaksHtml(st, now, q, people, timePill) {
+  const soon = soonList(st, now).list.length;
+  const onb = people.filter(p => statusOf(p.t) === 'break' && (!q || (p.name + ' ' + (p.show || '')).toLowerCase().includes(q)))
+    .sort((a, b) => dueAt(a.t) - dueAt(b.t) || (a.show || a.name).localeCompare(b.show || b.name));
+  const groups = byTeam(st, onb, p => p);
+  const top = `<div class="brk-h"><span>Breaking soon</span><b><i>${soon}</i></b></div>` + soonHtml(st, now, q).replace('<div class="empty">', '<div class="brk-empty">');
+  const bottom = `<hr class="brk-sep"><div class="brk-h onb"><span>On break</span><b><i>${onb.length}</i></b></div>` + (groups.length
+    ? `<div class="brk-teams">${groups.map(g => `<div class="brk-team" style="--n:${g.length}">${g.map(timePill).join('')}</div>`).join('')}</div>`
+    : `<div class="brk-empty">${q ? 'No one on break matches.' : 'No one is on break right now.'}</div>`);
+  return top + bottom;
 }
 /** Ticks every second: ring shrinks as the break runs out, red once it's past due, "Late by X min" once late. */
 function updatePillRings() {
@@ -2466,7 +2507,7 @@ function openPostpone(id) {
     <div class="psub" style="margin-top:${pp ? 18 : 0}px">Postpone ${esc(first)}'s break by</div>
     <div class="ppgrid">${POSTPONE.map(([m, l]) => `<button class="big ghost" data-pact="pp" data-m="${m}" ${base ? '' : 'disabled'}>${l}</button>`).join('')}
       <button class="big ghost hold" data-pact="hold">Indefinitely</button></div>
-    <div class="psub">Changes it on every device. Indefinitely takes the ring off until they go on break; they stay listed under On hold in Breaking Soon.</div>
+    <div class="psub">Changes it on every device. Indefinitely takes the ring off until they go on break; they stay listed under On hold in Breaks.</div>
     <button class="pplink" data-pact="hide">Hide ${esc(first)} instead</button>`,
     (act, el) => {
       const now = Date.now(), b = breaksTaken(p.t);
@@ -2513,7 +2554,7 @@ document.addEventListener('pointerdown', e => {
     pillHoldCancel();
     pillHeld = true;
     if (navigator.vibrate) navigator.vibrate(15);
-    if (onPhoto) openPhoto(id); else if (S.view === 'time' && S.filter === 'soon') openPostpone(id); else openHide(id);
+    if (onPhoto) openPhoto(id); else if (S.view === 'time' && S.filter === 'breaks' && el.closest('.soon-cols')) openPostpone(id); else openHide(id);
   }, PILL_HOLD_MS) };
 });
 /** Big round staff photo with the name under it, their position, and the shows they have worked (12/3, from the
@@ -2985,7 +3026,7 @@ flush(); poll();
 setInterval(poll, 3000);
 setInterval(() => { if (!S.modal && !drag && !S.settingsOpen && S.view === 'time') { renderTime(V()); fitText(); } }, 15000);
 // Breaking Soon filter: people come in 5 minutes before their break and leave once they clock out, so redraw often.
-setInterval(() => { if (!S.modal && !S.pop && !drag && !S.settingsOpen && S.view === 'time' && S.filter === 'soon') { renderTime(V()); fitText(); } }, 5000);
+setInterval(() => { if (!S.modal && !S.pop && !drag && !S.settingsOpen && S.view === 'time' && S.filter === 'breaks') { renderTime(V()); fitText(); } }, 5000);
 // Placements: a "Moving to ..." warning starts 5 minutes before its time, so the board redraws itself when idle.
 setInterval(() => { if (!S.modal && !S.pop && !drag && !S.settingsOpen && !S.edit && !S.selKey && S.view === 'place') { renderPlace(V()); fitText($('#placeView')); } }, 20000);
 /* Locks the page behind while a pop-up is open (modalRoot has content) and puts it back where it was after. */
