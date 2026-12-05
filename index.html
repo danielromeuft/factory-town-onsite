@@ -497,6 +497,11 @@ button.wb-area{width:100%;font:inherit;color:inherit;cursor:pointer} button.wb-a
 .fl-e.yes{color:var(--green)} .fl-e.no{color:var(--red)}
 .fl-e.yes.on{background:var(--green);border-color:var(--green);color:#fff} .fl-e.no.on{background:var(--red);border-color:var(--red);color:#fff}
 .fl-entry:has(.on) .fl-e:not(.on){opacity:.55}
+.fl-s,.fl-b{min-height:78px;border-radius:20px;border:2.5px solid var(--line);background:#fff;font-size:21px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px;padding:6px}
+.fl-s svg,.fl-b svg{width:26px;height:26px;flex:none}
+.fl-s.yes,.fl-b.yes{color:var(--green)} .fl-s.no,.fl-b.no{color:var(--red)}
+.fl-s.yes.on,.fl-b.yes.on{background:var(--green);border-color:var(--green);color:#fff} .fl-s.no.on,.fl-b.no.on{background:var(--red);border-color:var(--red);color:#fff}
+.fl-entry:has(.on) button:not(.on){opacity:.55}
 .fl-plat{margin-top:10px;font-size:19px;font-weight:700}
 .fl-ent{display:inline-flex;align-items:center;gap:6px;margin-top:10px;border-radius:999px;padding:6px 14px 6px 10px;font-size:17px;font-weight:900;text-transform:uppercase;letter-spacing:.03em;background:#fff}
 .fl-ent svg{width:20px;height:20px}
@@ -586,7 +591,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '80';
+const APP_VERSION = '81';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -760,7 +765,7 @@ const TestApi = (() => {
       ],
       requests: [{ n: 1, at: t - 600000, area: 'South Gate', qty: 100, note: 'Sample request', by: 'Sample Lead', status: 'Open', ackBy: '', ackAt: 0 }],
       flags: [
-        { n: 1, status: 'Active', type: 'No re-entry', name: 'SAMPLE GUEST', dob: '1995-04-12', note: 'Left and came back twice', at: t - 7200000, by: 'Sample', entry: 'Denied', platform: '', codes: [], photo: '' },
+        { n: 1, status: 'Active', type: 'Re-Entry Request', name: 'SAMPLE GUEST', dob: '1995-04-12', note: 'Left and came back twice', at: t - 7200000, by: 'Sample', entry: 'Denied', platform: '', codes: [], photo: '' },
         { n: 2, status: 'Active', type: 'Under 21 VIP', name: 'TEST PERSON', dob: '2007-09-30', note: '', at: t - 3600000, by: 'Sample', entry: 'Admitted', platform: '', codes: ['SAMPLE-TICKET-1'], photo: '' },
         { n: 3, status: 'Active', type: 'Third Party Ticket', name: '', dob: '', note: '', at: t - 1800000, by: 'Sample', entry: 'Denied', platform: 'StubHub', codes: ['SAMPLE-TICKET-2'], photo: '' },
       ],
@@ -775,7 +780,7 @@ const TestApi = (() => {
   const plain = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z\s-]/g, ' ').split(/[\s-]+/).filter(Boolean);
   const nameKey = s => { const w = plain(s); return w.length ? w[0] + ' ' + w[w.length - 1] : ''; };
   const pub = f => ({ n: f.n, status: f.status, type: f.type, name: f.name, dob: f.dob, age: validDob(f.dob) ? ageOn(f.dob) : null, ageThen: null, codes: f.codes.length,
-    note: f.note, at: f.at, by: f.by, event: 'TEST MODE', night: '', last: f.at, hist: '', entry: f.entry, platform: f.platform, photo: !!f.photo, tickets: f.codes.slice() });
+    note: f.note, at: f.at, by: f.by, event: 'TEST MODE', night: '', last: f.at, hist: '', entry: f.entry, platform: f.platform, scan: f.scan || '', band: f.band || '', photo: !!f.photo, tickets: f.codes.slice() });
   const active = () => db.flags.filter(f => f.status === 'Active');
   const bands = extra => Object.assign({ ok: true, event: 'TEST MODE', night: db.night, rows: db.bands.slice().sort((a, b) => b.at - a.at || b.n - a.n),
     requests: db.requests.slice().sort((a, b) => b.at - a.at || b.n - a.n) }, extra || {});
@@ -871,11 +876,14 @@ const TestApi = (() => {
       let f = op.n ? db.flags.find(x => x.n === Number(op.n)) : null;
       if (op.n && !f) return { ok: false, msg: 'That flag was not found.' };
       if (!name && !key && !(f && f.codes.length)) return { ok: false, msg: 'Scan their ticket or add their name and date of birth.' };
-      const entry = String(op.entry || '');
-      if (ENTRY.indexOf(entry) < 0 && !(f && !entry && !f.entry)) return { ok: false, msg: 'Pick Admit Entry or Deny Entry.' };
+      const band = type === BAND_TYPE, scan = band ? String(op.scan || '') : '', reissued = band ? String(op.band || '') : '';
+      if (band && BAND_SCAN.indexOf(scan) < 0) return { ok: false, msg: 'Pick Already scanned or Scanned green.' };
+      if (band && BAND_DONE.indexOf(reissued) < 0) return { ok: false, msg: 'Pick whether the band was reissued.' };
+      const entry = band ? '' : String(op.entry || '');
+      if (!band && ENTRY.indexOf(entry) < 0 && !(f && !entry && !f.entry && f.type !== BAND_TYPE)) return { ok: false, msg: 'Pick Admit Entry or Deny Entry.' };
       const created = !f;
       if (!f) { f = { n: db.nextFlag++, status: 'Active', at: now(), by: me(), codes: [], photo: '' }; db.flags.push(f); }
-      Object.assign(f, { status: 'Active', type: type, name: name, dob: dob, note: note, entry: entry, platform: platform });
+      Object.assign(f, { status: 'Active', type: type, name: name, dob: dob, note: note, entry: entry, platform: platform, scan: scan, band: reissued });
       if (key && f.codes.indexOf(key) < 0) f.codes.push(key);
       if (op.photo) f.photo = String(op.photo).slice(0, 400000);   // kept small: this is browser storage
       save();
@@ -1353,8 +1361,14 @@ function beepBad() { tone(196, 0, .28, 'square', .2); tone(147, .32, .4, 'square
  * Same name + DOB already flagged (they switched tickets): the flag shows, and this ticket can be added to it.
  * Otherwise pick the flag type and save.
  */
-const FLAG_TYPES = ['Under 21 VIP', 'Third Party Ticket', 'No re-entry', 'Ejected / banned', 'Other'];
-const FLAG_STYLE = { 'Under 21 VIP': ['#dc2626', 'U21'], 'Third Party Ticket': ['#2563eb', '3P'], 'No re-entry': ['#d97706', 'NR'], 'Ejected / banned': ['#18181b', 'BAN'], 'Other': ['#7c3aed', '!'] };
+// 12/4: No re-entry renamed Re-Entry Request (the entry pick says whether they were let back in); VIP Band Reissue
+// added: it records the ticket scan (already scanned / scanned green) and whether a new band was given, not entry.
+const FLAG_TYPES = ['Under 21 VIP', 'Third Party Ticket', 'Re-Entry Request', 'Ejected / banned', 'VIP Band Reissue', 'Other'];
+const FLAG_STYLE = { 'Under 21 VIP': ['#dc2626', 'U21'], 'Third Party Ticket': ['#2563eb', '3P'], 'Re-Entry Request': ['#d97706', 'RE'], 'No re-entry': ['#d97706', 'RE'],
+  'Ejected / banned': ['#18181b', 'BAN'], 'VIP Band Reissue': ['#0d9488', 'BAND'], 'Other': ['#7c3aed', '!'] };
+const ENTRY = ['Admitted', 'Denied'];
+const BAND_TYPE = 'VIP Band Reissue', BAND_SCAN = ['Already scanned', 'Scanned green'], BAND_DONE = ['Reissued', 'Not reissued'];
+const BAND_TEXT = { Reissued: 'Band reissued', 'Not reissued': 'Not reissued' };
 // Saved on the sheet as Admitted / Denied; the buttons say Admit Entry / Deny Entry.
 const ENTRY_TEXT = { Admitted: 'Admit Entry', Denied: 'Deny Entry' };
 const ENTRY_DONE = { Admitted: 'Entry admitted', Denied: 'Entry denied' };
@@ -1795,7 +1809,7 @@ function renderFlag() {
       '<p class="qs center" style="margin-top:10px">Next you\'ll pick the flag type. Adding the guest\'s details is optional.</p>' +
       '<button class="big ghost" id="next">' + nextLabel() + '</button></div>';
     // Straight to the flag details for this ticket (10/9, Daniel); the guest can be added from there.
-    $('#flagIt').onclick = () => { fl = { step: 'form', code: fl.code, via: 'ticket', person: null, type: '', note: '', platform: '', entry: '' }; render(); };
+    $('#flagIt').onclick = () => { fl = { step: 'form', code: fl.code, via: 'ticket', person: null, type: '', note: '', platform: '', entry: '', scan: '', band: '' }; render(); };
     $('#next').onclick = flagNext;
   } else if (fl.step === 'results') {
     const q = fl.query, n = fl.flags.length;
@@ -1829,13 +1843,14 @@ function renderFlag() {
       '<button class="big ghost" id="next">' + nextLabel() + '</button></div>';
     bindCards(m);
     if ($('#link')) $('#link').onclick = e => saveFlag(Object.assign({}, fl.flags[0], { code: fl.code, photo: fl.photo || '' }), e.target, 'Added ' + what + ' to the flag.');
-    if ($('#newOne')) $('#newOne').onclick = () => { fl.edit = null; fl.type = ''; fl.note = ''; fl.platform = ''; fl.entry = ''; fl.step = 'form'; render(); };
+    if ($('#newOne')) $('#newOne').onclick = () => { fl.edit = null; fl.type = ''; fl.note = ''; fl.platform = ''; fl.entry = ''; fl.scan = ''; fl.band = ''; fl.step = 'form'; render(); };
     $('#next').onclick = flagNext;
   } else if (fl.step === 'form') {
     // person is null for a ticket-only flag (Flag this ticket): guest details are optional and added from here.
     const p = fl.person, age = p ? ageOf(p.dob) : null, under = !!p && age < 21;
     if (!fl.type && !fl.edit && under) fl.type = 'Under 21 VIP';
-    const third = fl.type === 'Third Party Ticket';
+    const third = fl.type === 'Third Party Ticket', band = fl.type === BAND_TYPE;
+    const pick = (cls, key, vals, text, sel) => '<div class="fl-entry">' + vals.map((v, i) => '<button class="' + cls + ' ' + (i ? 'no' : 'yes') + (sel === v ? ' on' : '') + '" data-' + key + '="' + esc(v) + '">' + (i ? I.x : I.check) + esc(text[v] || v) + '</button>').join('') + '</div>';
     setTitle(fl.edit ? 'Edit flag #' + fl.edit.n : 'Flag · New');
     m.innerHTML = '<div class="step"><div class="q">' + (fl.edit ? 'Edit flag' : p ? 'Flag this person' : 'Flag this ticket') + '</div>' +
       '<div class="summary">' + (p
@@ -1852,11 +1867,12 @@ function renderFlag() {
         const off = t === 'Under 21 VIP' && !!p && !under;
         return '<button class="fl-t' + (fl.type === t ? ' on' : '') + '" data-t="' + esc(t) + '" style="--fc:' + FLAG_STYLE[t][0] + '"' + (off ? ' disabled' : '') + '>' + esc(t) + (off ? '<small>They are 21+</small>' : '') + '</button>';
       }).join('') + '</div>' +
+      (band ? '<div class="field"><span>Ticket</span></div>' + pick('fl-s', 's', ['Scanned green', 'Already scanned'], {}, fl.scan) : '') +
       (third ? '<label class="field"><span>Platform (required)</span><input id="fplat" autocomplete="off" autocapitalize="words" maxlength="60" placeholder="CrowdVolt, Ticketmaster, StubHub…" value="' + esc(fl.platform || '') + '"></label>' : '') +
       '<label class="field"><span>Note' + (fl.type === 'Other' ? ' (required)' : ' (optional)') + '</span><input id="fnote" autocomplete="off" maxlength="300" value="' + esc(fl.note || '') + '"></label>' +
-      '<div class="field"><span>Entry</span></div><div class="fl-entry">' +
-      ['Admitted', 'Denied'].map(v => '<button class="fl-e ' + (v === 'Admitted' ? 'yes' : 'no') + (fl.entry === v ? ' on' : '') + '" data-e="' + v + '">' + (v === 'Admitted' ? I.check : I.x) + ENTRY_TEXT[v] + '</button>').join('') + '</div>' +
-      '<button class="big red" id="save"' + (fl.type && fl.entry ? '' : ' disabled') + '>' + I.check + (fl.edit ? 'Save changes' : 'Save flag') + '</button>' +
+      (band ? '<div class="field"><span>VIP band</span></div>' + pick('fl-b', 'b', BAND_DONE, BAND_TEXT, fl.band)
+        : '<div class="field"><span>Entry</span></div>' + pick('fl-e', 'e', ENTRY, ENTRY_TEXT, fl.entry)) +
+      '<button class="big red" id="save"' + (fl.type && (band ? fl.scan && fl.band : fl.entry) ? '' : ' disabled') + '>' + I.check + (fl.edit ? 'Save changes' : 'Save flag') + '</button>' +
       '<button class="linkbtn" id="cx">Cancel</button></div>';
     const note = $('#fnote'), plat = $('#fplat');
     const keep = () => { fl.note = note.value; if (plat) fl.platform = plat.value; };
@@ -1864,6 +1880,8 @@ function renderFlag() {
     if (plat) plat.oninput = keep;
     m.querySelectorAll('.fl-t').forEach(b => { b.onclick = () => { keep(); fl.type = b.dataset.t; render(); if (fl.type === 'Third Party Ticket' && !fl.platform) $('#fplat').focus(); }; });
     m.querySelectorAll('.fl-e').forEach(b => { b.onclick = () => { keep(); fl.entry = b.dataset.e; render(); }; });
+    m.querySelectorAll('.fl-s').forEach(b => { b.onclick = () => { keep(); fl.scan = b.dataset.s; render(); }; });
+    m.querySelectorAll('.fl-b').forEach(b => { b.onclick = () => { keep(); fl.band = b.dataset.b; render(); }; });
     if ($('#fix')) $('#fix').onclick = () => { keep(); const [y, mo, d] = p.dob.split('-'); fl.man = { name: p.name, dob: mo + d + y }; fl.manMode = 'flag'; fl.back = ''; fl.fixing = true; fl.step = 'manual'; render(); };
     // Add guest details: the ID scanner (with Type name + DOB and Take photo instead), then back here with the
     // guest filled in; type, note and entry picked so far stay (same fl, fixing = come back to this form).
@@ -1875,8 +1893,10 @@ function renderFlag() {
       fl.platform = third ? String(fl.platform || '').trim() : '';
       if (third && !fl.platform) return toast('Type the ticket platform.');
       if (fl.type === 'Other' && !fl.note) return toast('Add a note for "Other".');
-      if (!fl.entry) return toast('Pick Admit Entry or Deny Entry.');
-      saveFlag({ n: fl.edit ? fl.edit.n : 0, type: fl.type, name: p ? p.name : '', dob: p ? p.dob : '', note: fl.note, platform: fl.platform, entry: fl.entry, code: fl.edit ? '' : (fl.code || ''), photo: fl.edit ? '' : (fl.photo || '') }, e.target);
+      if (band && !fl.scan) return toast('Pick Already scanned or Scanned green.');
+      if (band && !fl.band) return toast('Pick whether the band was reissued.');
+      if (!band && !fl.entry) return toast('Pick Admit Entry or Deny Entry.');
+      saveFlag({ n: fl.edit ? fl.edit.n : 0, type: fl.type, name: p ? p.name : '', dob: p ? p.dob : '', note: fl.note, platform: fl.platform, entry: band ? '' : fl.entry, scan: band ? fl.scan : '', band: band ? fl.band : '', code: fl.edit ? '' : (fl.code || ''), photo: fl.edit ? '' : (fl.photo || '') }, e.target);
     };
   } else if (fl.step === 'saved') {
     const f = fl.saved, c = (FLAG_STYLE[f.type] || FLAG_STYLE.Other)[0];
@@ -1957,7 +1977,8 @@ function showIdPhoto(f) {
   }).catch(() => { const box = $('#phbox'); if (box) box.innerHTML = '<p class="qs">No connection. Try again.</p>'; });
 }
 
-/** Platform (third party tickets) and whether they were let in, shown under the DOB on a flag card. */
+/** Platform (third party tickets), the ticket scan (band reissues) and whether they were let in or got a new band,
+ *  shown under the DOB on a flag card. */
 /** The QR data of each flagged ticket (DICE text, or our FTOS ticket ID), for reviewing a flag. */
 function flagQr(f) {
   const t = f.tickets || [];
@@ -1965,10 +1986,12 @@ function flagQr(f) {
 }
 function flagExtras(f) {
   return (f.platform ? '<div class="fl-plat">Platform: <b>' + esc(f.platform) + '</b></div>' : '') +
+    (f.scan ? '<div class="fl-plat">Ticket: <b>' + esc(f.scan) + '</b></div>' : '') +
+    (BAND_TEXT[f.band] ? '<div class="fl-ent ' + (f.band === 'Reissued' ? 'yes' : 'no') + '">' + (f.band === 'Reissued' ? I.check : I.x) + (f.band === 'Reissued' ? 'Band reissued' : 'Band not reissued') + '</div>' : '') +
     (ENTRY_DONE[f.entry] ? '<div class="fl-ent ' + (f.entry === 'Admitted' ? 'yes' : 'no') + '">' + (f.entry === 'Admitted' ? I.check : I.x) + ENTRY_DONE[f.entry] + '</div>' : '');
 }
 function bindCards(m) {
-  m.querySelectorAll('[data-edit]').forEach(b => { b.onclick = () => { const f = fl.flags[+b.dataset.edit]; fl.edit = f; fl.person = f.name ? { name: f.name, dob: f.dob } : null; fl.type = f.type; fl.note = f.note; fl.platform = f.platform || ''; fl.entry = f.entry || ''; fl.step = 'form'; render(); }; });
+  m.querySelectorAll('[data-edit]').forEach(b => { b.onclick = () => { const f = fl.flags[+b.dataset.edit]; fl.edit = f; fl.person = f.name ? { name: f.name, dob: f.dob } : null; fl.type = f.type; fl.note = f.note; fl.platform = f.platform || ''; fl.entry = f.entry || ''; fl.scan = f.scan || ''; fl.band = f.band || ''; fl.step = 'form'; render(); }; });
   m.querySelectorAll('[data-rm]').forEach(b => { b.onclick = () => removeFlag(fl.flags[+b.dataset.rm]); });
   m.querySelectorAll('[data-photo]').forEach(b => { b.onclick = () => showIdPhoto(fl.flags[+b.dataset.photo]); });
   m.querySelectorAll('[data-link]').forEach(b => { b.onclick = e => saveFlag(Object.assign({}, fl.flags[+b.dataset.link], { code: fl.code }), e.target, 'Ticket added to the flag.'); });
@@ -2037,7 +2060,7 @@ function gotPerson(p) {
 
 function saveFlag(op, btn, msg) {
   if (btn) btn.disabled = true;
-  call('api_flagSave', AUTH.token, { n: op.n || 0, type: op.type, name: op.name, dob: op.dob, note: op.note || '', platform: op.platform || '', entry: op.entry || '', code: op.code || '', photo: op.photo || '' }).then(r => {
+  call('api_flagSave', AUTH.token, { n: op.n || 0, type: op.type, name: op.name, dob: op.dob, note: op.note || '', platform: op.platform || '', entry: op.entry || '', scan: op.scan || '', band: op.band || '', code: op.code || '', photo: op.photo || '' }).then(r => {
     if (!r.ok) { toast(r.msg || 'Not saved.'); if (btn) btn.disabled = false; return; }
     fl = { step: 'saved', saved: r.flag, savedMsg: msg || '' };
     beepOk(); render();
