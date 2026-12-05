@@ -348,6 +348,11 @@ a.bigset{text-decoration:none;color:var(--ink)}
 .big.amber{background:#b45309}
 #testStrip{position:fixed;left:50%;transform:translateX(-50%);top:calc(3px + env(safe-area-inset-top));z-index:200;background:#dc2626;color:#fff;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:900;letter-spacing:.08em;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .bigset.amber{background:#b45309;color:#fff;border-color:#b45309}
+.bigset.purple{background:#7c3aed;color:#fff;border-color:#7c3aed}
+.wb-upg{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid #ddd6fe;background:#f5f3ff;color:#5b21b6;border-radius:20px;padding:14px 16px;margin-top:12px}
+.wb-upg>svg{width:28px;height:28px;flex:none} .wb-upg>svg:last-child{width:20px;height:20px;margin-left:auto}
+.wb-upg b{display:block;font-size:19px;font-weight:900;color:#4c1d95} .wb-upg small{display:block;font-size:15px;font-weight:700;color:#6d28d9;margin-top:2px}
+.wb-upg.upg-on{border-color:#7c3aed;background:#ede9fe}
 button.wb-area{width:100%;font:inherit;color:inherit;cursor:pointer} button.wb-area:active{transform:scale(.98)}
 .wb-area .ask{display:inline-block;margin-top:8px;font-size:13px;font-weight:800;color:#92400e;background:#fde68a;border-radius:999px;padding:4px 10px}
 .wb-area.zero .ask{background:#e4e4e7;color:#3f3f46}
@@ -591,7 +596,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '81';
+const APP_VERSION = '82';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -819,6 +824,28 @@ const TestApi = (() => {
       db.requests.push({ n: n, at: now(), area: area, qty: qty, note: clean(op.note, 200), by: me(), status: 'Open', ackBy: '', ackAt: 0 });
       save(); return bands({ requested: n, pushed: 1 });   // test mode: no notification is really sent
     },
+    api_upgradeRequest: op => {
+      op = op || {};
+      const raw = op.left == null ? '' : String(op.left).trim(), left = raw === '' ? null : Number(raw);
+      if (left !== null && !(left >= 0 && left <= 5000 && Math.round(left) === left)) return { ok: false, msg: 'Allotments left: a number from 0 to 5000, or leave it blank.' };
+      const open = db.requests.find(q => q.status === 'Open' && q.kind === 'upgrade');
+      if (open) return bands({ ok: false, msg: 'An upgrade request is already waiting (asked by ' + open.by + ').' });
+      const n = db.requests.reduce((m, q) => Math.max(m, q.n), 0) + 1;
+      db.requests.push({ n: n, at: now(), kind: 'upgrade', area: 'VIP Upgrades', qty: left || 0, left: left, note: clean(op.note, 200), by: me(), status: 'Open', ackBy: '', ackAt: 0 });
+      save(); return bands({ requested: n, pushed: 1 });
+    },
+    api_upgradeRelease: (n, added) => {
+      if (!lead()) return NO;
+      if (!(AUTH && AUTH.notify)) return { ok: false, msg: 'Only Daniel, Aria or Gabriel can mark upgrades released.' };
+      const q = db.requests.find(x => x.n === Number(n) && x.kind === 'upgrade');
+      if (!q) return { ok: false, msg: 'That request is not on the page any more.' };
+      if (q.status === 'Released') return bands({ released: q.n, already: true });
+      const raw = added == null ? '' : String(added).trim(), add = raw === '' ? 0 : Number(raw);
+      if (raw !== '' && !(add >= 1 && add <= 5000 && Math.round(add) === add)) return { ok: false, msg: 'Upgrades added: a number from 1 to 5000, or leave it blank.' };
+      if (q.status === 'Open') { q.ackBy = me(); q.ackAt = now(); }
+      Object.assign(q, { status: 'Released', fulBy: me(), fulAt: now(), fulQty: add });
+      save(); return bands({ released: q.n });
+    },
     api_bandAck: n => {
       if (!lead()) return NO;
       if (!(AUTH && AUTH.notify)) return { ok: false, msg: 'Only Daniel, Aria or Gabriel can acknowledge a request.' };
@@ -833,6 +860,7 @@ const TestApi = (() => {
       const q = db.requests.find(x => x.n === Number(n));
       if (!q) return { ok: false, msg: 'That request is not on the page any more.' };
       if (q.status === 'Fulfilled') return bands({ fulfilled: q.n, already: true });
+      if (q.kind === 'upgrade') return { ok: false, msg: 'Use More upgrades released for an upgrade request.' };
       const give = qty == null || qty === '' ? q.qty : Number(qty);
       if (!(give >= 1 && give <= 5000 && Math.round(give) === give)) return { ok: false, msg: 'Enter a number of bands from 1 to 5000.' };
       const ln = db.bands.reduce((m, b) => Math.max(m, b.n), 0) + 1;
@@ -3028,9 +3056,10 @@ function renderBands() {
       (past ? '<button class="big dark" id="wbNow" style="margin-top:14px">' + I.back + 'Back to tonight</button>' :
       (isLead() ? '<div class="wb-acts"><button class="big amber" id="wbIssue">' + I.band + 'Issue bands</button>' +
         '<button class="big green" id="wbRecv">' + I.inbox + 'From BOH</button><button class="big blue" id="wbRet">' + I.back + 'Return</button></div>' +
-        (pushState() === 'off' ? '<button class="wb-push" id="wbPush">' + I.alert + '<span>Turn on notifications on this device to hear about band requests</span></button>' : '')
+        (pushState() === 'off' ? '<button class="wb-push" id="wbPush">' + I.alert + '<span>Turn on notifications on this device to hear about band and VIP upgrade requests</span></button>' : '')
         : '<button class="big amber" id="wbStaffReq" style="margin-top:14px;width:100%">' + I.band + 'Request bands for the GS Container</button>' +
           '<div class="wb-view">View only. A lead logs bands. Staff can request bands for the GS Container.</div>')) +
+      (past ? '' : wbUpgHtml()) +
       wbReqHtml(d) +
       '<div class="wb-h">Out with each area<small>' + wbFmt(t.out) + ' out</small></div><div class="wb-areas">' + areaHtml + '</div>' +
       '<div class="wb-h">Log<small>' + rows.length + ' ' + (rows.length === 1 ? 'entry' : 'entries') + '</small></div><div class="wb-log">' + logHtml + '</div></div>';
@@ -3041,6 +3070,7 @@ function renderBands() {
     }
     $('#wbHist').onclick = wbHistory;
     if ($('#wbStaffReq')) $('#wbStaffReq').onclick = () => wbRequest(WB_STAFF_AREA);
+    if ($('#wbUpg')) $('#wbUpg').onclick = wbUpgrade;
     if ($('#wbNow')) $('#wbNow').onclick = () => { wb.view = null; wb.data = null; render(); wbLoad(); };
     if ($('#wbPush')) $('#wbPush').onclick = e => { const b = e.currentTarget; b.disabled = true; pushTurnOn().then(() => { toast('Notifications are on for this device.', 4000); render(); }).catch(err => { b.disabled = false; toast(String((err && err.message) || 'Could not turn on notifications.'), 6000); }); };
     m.querySelectorAll('[data-area]').forEach(b => { b.onclick = () => wbRequest(b.dataset.area); });
@@ -3189,15 +3219,103 @@ const wbReqOpen = () => ((wb && wb.data && wb.data.requests) || []).filter(q => 
 function wbReqHtml(d) {
   const list = d.requests || [];
   if (!list.length) return '';
-  return '<div class="wb-h">Band requests<small>' + (wbReqOpen().length ? wbReqOpen().length + ' waiting' : 'All acknowledged') + '</small></div><div class="wb-log">' +
-    list.map(q => '<button class="wb-row wb-req' + (q.status === 'Open' ? ' open' : '') + '" data-req="' + q.n + '" style="--fc:' + (q.status === 'Open' ? '#b45309' : '#16a34a') + '"><i></i><div><b>' +
+  return '<div class="wb-h">Requests<small>' + (wbReqOpen().length ? wbReqOpen().length + ' waiting' : 'All acknowledged') + '</small></div><div class="wb-log">' +
+    list.map(q => q.kind === 'upgrade' ? wbUpgRow(q) : '<button class="wb-row wb-req' + (q.status === 'Open' ? ' open' : '') + '" data-req="' + q.n + '" style="--fc:' + (q.status === 'Open' ? '#b45309' : '#16a34a') + '"><i></i><div><b>' +
       esc(q.area) + ' needs ' + wbFmt(q.qty) + '</b><span>' + esc('Asked ' + fmtT(q.at) + ' by ' + q.by + (q.note ? ' · ' + q.note : '')) + '</span>' +
       '<span class="st">' + (q.status === 'Open' ? 'Waiting for Daniel, Aria or Gabriel' : q.status === 'Fulfilled' ? esc('Fulfilled by ' + q.fulBy + ' at ' + fmtT(q.fulAt) + (q.fulQty && q.fulQty !== q.qty ? ' · ' + wbFmt(q.fulQty) + ' given' : '')) : esc('Acknowledged by ' + q.ackBy + ' at ' + fmtT(q.ackAt))) + '</span></div>' +
       '<em>' + (q.status === 'Open' ? (notifyOn() ? 'Ack' : '…') : I.check) + '</em></button>').join('') + '</div>';
 }
+/* ---- VIP upgrade cap requests (v82, 12/4, Daniel) ----
+ * Anyone signed in (staff too) taps "VIP upgrades selling out?" and sends how many allotments are left and a note
+ * (both optional). Daniel, Aria and Gabriel get a push and Acknowledge; once Roman adds allotment, one of them taps
+ * "More upgrades released" with how many were added (optional, an FYI: sellers see the real number in their own
+ * selling app). The asker sees each step here and gets a push for it. */
+const UPG_COLOR = '#7c3aed';
+const wbUpgLive = () => ((wb && wb.data && wb.data.requests) || []).find(q => q.kind === 'upgrade' && q.status !== 'Released');
+const upgLeft = q => q.left == null ? '' : wbFmt(q.left) + ' left';
+function wbUpgHtml() {
+  const q = wbUpgLive();
+  return '<button class="wb-upg' + (q ? ' upg-on' : '') + '" id="wbUpg">' + I.alert + '<span><b>' + (q ? 'VIP upgrade request' + (q.left == null ? '' : ' · ' + upgLeft(q)) : 'VIP upgrades selling out?') + '</b>' +
+    '<small>' + esc(!q ? 'Ask Daniel, Aria and Gabriel for a cap increase' : q.status === 'Open' ? 'Waiting for Daniel, Aria or Gabriel' : 'Acknowledged by ' + q.ackBy + ' at ' + fmtT(q.ackAt) + '. More allotment on the way') + '</small></span>' + I.chev + '</button>';
+}
+function wbUpgRow(q) {
+  const open = q.status === 'Open', done = q.status === 'Released';
+  return '<button class="wb-row wb-req' + (open ? ' open' : '') + '" data-req="' + q.n + '" style="--fc:' + (open ? '#b45309' : done ? '#16a34a' : UPG_COLOR) + '"><i></i><div><b>' +
+    'VIP upgrades selling out' + (q.left == null ? '' : ' · ' + upgLeft(q)) + '</b><span>' + esc('Asked ' + fmtT(q.at) + ' by ' + q.by + (q.note ? ' · ' + q.note : '')) + '</span>' +
+    '<span class="st">' + (open ? 'Waiting for Daniel, Aria or Gabriel' : done ? esc('More released by ' + q.fulBy + ' at ' + fmtT(q.fulAt) + (q.fulQty ? ' · +' + wbFmt(q.fulQty) : '')) : esc('Acknowledged by ' + q.ackBy + ' at ' + fmtT(q.ackAt))) + '</span></div>' +
+    '<em>' + (open ? (notifyOn() ? 'Ack' : '…') : I.check) + '</em></button>';
+}
+/** One upgrade request: details, Acknowledge, then More upgrades released (with how many, optional). */
+function wbUpgDetail(q) {
+  const open = q.status === 'Open', done = q.status === 'Released', mine = notifyOn();
+  $('#modal').innerHTML = '<div class="overlay" id="ov"><div class="sheet"><button class="close" id="mx">' + I.x + '</button>' +
+    '<div class="mname" style="color:' + (open ? '#b45309' : done ? 'var(--green)' : UPG_COLOR) + '">VIP upgrades selling out</div>' +
+    '<div class="msub">Request #' + q.n + ' · ' + (open ? 'Waiting' : done ? 'More upgrades released' : 'Acknowledged') + '</div>' +
+    '<div class="kv"><div class="tr"><span>Allotments left</span><b>' + (q.left == null ? 'Not given' : wbFmt(q.left)) + '</b></div>' +
+    '<div class="tr"><span>Asked by</span><b>' + esc(q.by) + '</b></div><div class="tr"><span>Asked at</span><b>' + esc(fmtWhenMs(q.at)) + '</b></div>' +
+    (q.note ? '<div class="tr"><span>Note</span><b>' + esc(q.note) + '</b></div>' : '') +
+    (open ? '' : '<div class="tr"><span>Acknowledged by</span><b>' + esc(q.ackBy) + '</b></div><div class="tr"><span>Acknowledged at</span><b>' + esc(fmtWhenMs(q.ackAt)) + '</b></div>') +
+    (done ? '<div class="tr"><span>Released by</span><b>' + esc(q.fulBy) + '</b></div><div class="tr"><span>Released at</span><b>' + esc(fmtWhenMs(q.fulAt)) + '</b></div>' +
+      '<div class="tr"><span>Upgrades added</span><b>' + (q.fulQty ? '+' + wbFmt(q.fulQty) : 'Not given') + '</b></div>' : '') + '</div>' +
+    (open && mine ? '<button class="bigset green" id="wbAck">' + I.check + 'Acknowledge</button><div class="msub" style="margin:8px 4px 0;font-size:15px">Tells ' + esc(q.by) + ' you have it. Once Roman adds allotment, come back here and tap More upgrades released.</div>'
+      : open ? '<div class="msub" style="margin:14px 4px 0;font-size:16px">Daniel, Aria and Gabriel were notified. This shows who took it as soon as one of them acknowledges.</div>'
+      : !done && mine ? '<label class="wb-note"><input id="wbUpgAdd" type="number" inputmode="numeric" min="1" max="5000" placeholder="How many were added? (optional)"></label>' +
+        '<button class="bigset purple" id="wbRel">' + I.check + 'More upgrades released for sale</button><div class="msub" style="margin:8px 4px 0;font-size:15px">Tells ' + esc(q.by) + '. The number is an FYI: sellers see the real count in their selling app.</div>'
+      : !done ? '<div class="msub" style="margin:14px 4px 0;font-size:16px">' + esc(q.ackBy) + ' is getting more allotment. This updates when more upgrades are released for sale.</div>'
+      : '<div class="msub" style="margin:14px 4px 0;font-size:16px">Sellers see the new total in their selling app.</div>') +
+    '</div></div>';
+  $('#mx').onclick = () => { $('#modal').innerHTML = ''; };
+  $('#ov').onclick = e => { if (e.target.id === 'ov') $('#modal').innerHTML = ''; };
+  const after = (r, msg) => { wb.data = r; $('#modal').innerHTML = ''; if (mode === 'bands' && wb.step === 'home') render(); beepOk(); toast(msg, 3500); };
+  const a = $('#wbAck');
+  if (a) a.onclick = () => {
+    a.disabled = true; a.textContent = 'Saving…';
+    call('api_bandAck', AUTH.token, q.n).then(r => {
+      if (!r.ok) { a.disabled = false; a.innerHTML = I.check + 'Acknowledge'; return toast(r.msg || 'Not saved.', 4000); }
+      after(r, 'Acknowledged. ' + q.by + ' can see it.');
+    }).catch(() => { a.disabled = false; a.innerHTML = I.check + 'Acknowledge'; toast('No connection. Try again.', 4000); });
+  };
+  const b = $('#wbRel');
+  if (b) b.onclick = () => {
+    const v = $('#wbUpgAdd').value.trim(), n = v === '' ? '' : Math.round(Number(v));
+    if (v !== '' && !(n >= 1 && n <= 5000)) return toast('Type a number from 1 to 5,000, or leave it blank.');
+    b.disabled = true; b.textContent = 'Saving…';
+    call('api_upgradeRelease', AUTH.token, q.n, n).then(r => {
+      if (!r.ok) { b.disabled = false; b.innerHTML = I.check + 'More upgrades released for sale'; return toast(r.msg || 'Not saved.', 4000); }
+      after(r, r.already ? 'Already marked released.' : 'Marked released. ' + q.by + ' can see it.');
+    }).catch(() => { b.disabled = false; b.innerHTML = I.check + 'More upgrades released for sale'; toast('No connection. Try again.', 4000); });
+  };
+}
+/** "VIP upgrades selling out?": allotments left and a note (both optional), Send. One request in progress at a time. */
+function wbUpgrade() {
+  const live = wbUpgLive();
+  if (live) return wbUpgDetail(live);
+  const rq = { left: '', note: '', opId: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) };
+  $('#modal').innerHTML = '<div class="overlay" id="ov"><div class="sheet"><button class="close" id="mx">' + I.x + '</button>' +
+    '<div class="mname" style="color:' + UPG_COLOR + '">VIP upgrades selling out</div><div class="msub">Request a cap increase · Daniel, Aria and Gabriel get a notification.</div>' +
+    '<label class="wb-note"><input id="wbUpgLeft" type="number" inputmode="numeric" min="0" max="5000" placeholder="Allotments left (optional)"></label>' +
+    '<label class="wb-note"><input id="wbUpgNote" type="text" maxlength="200" placeholder="Note (optional)"></label>' +
+    '<button class="bigset purple" id="wbUpgSend">' + I.alert + 'Request a cap increase</button></div></div>';
+  $('#mx').onclick = () => { $('#modal').innerHTML = ''; };
+  $('#ov').onclick = e => { if (e.target.id === 'ov') $('#modal').innerHTML = ''; };
+  $('#wbUpgSend').onclick = e => {
+    const b = e.currentTarget, v = $('#wbUpgLeft').value.trim(), left = v === '' ? '' : Math.round(Number(v));
+    if (v !== '' && !(left >= 0 && left <= 5000)) return toast('Allotments left: a number from 0 to 5,000, or leave it blank.');
+    b.disabled = true; b.textContent = 'Sending…';
+    call('api_upgradeRequest', AUTH.token, { left: left, note: $('#wbUpgNote').value, opId: rq.opId }).then(r => {
+      if (r.rows) wb.data = r;
+      $('#modal').innerHTML = ''; if (mode === 'bands' && wb.step === 'home') render();
+      if (!r.ok) return toast(r.msg || 'Not sent.', 5000);
+      beepOk();
+      toast(r.pushed ? 'Request sent. You will see here when it is acknowledged.' : 'Request logged, but nobody has notifications on yet. Tell them by radio too.', 6000);
+    }).catch(() => { b.disabled = false; b.innerHTML = I.alert + 'Request a cap increase'; toast('No connection. Nothing was sent. Try again.', 4000); });
+  };
+}
+
 /** One request: its details, and Acknowledge for the people who are told about it. */
 function wbReqDetail(q) {
   if (!q) return;
+  if (q.kind === 'upgrade') return wbUpgDetail(q);
   const open = q.status === 'Open', done = q.status === 'Fulfilled', mine = notifyOn();
   $('#modal').innerHTML = '<div class="overlay" id="ov"><div class="sheet"><button class="close" id="mx">' + I.x + '</button>' +
     '<div class="mname" style="color:' + (open ? '#b45309' : 'var(--green)') + '">' + esc(q.area) + ' needs ' + wbFmt(q.qty) + ' bands</div>' +
