@@ -100,33 +100,44 @@ nav button.hidden{display:none}
 #schedView .snote,#schedView .shelp{font-size:14px;color:var(--muted);font-weight:600}
 #schedView .snote a{color:var(--blue)}
 #schedView .shelp{margin:10px 2px 90px}
+#schedView .swarn{display:flex;flex-wrap:wrap;gap:6px;background:none;border:0;padding:0;margin-bottom:8px}
+#schedView .swarn .swl{align-items:center;gap:6px;background:#fff7ed;border:1.5px solid #fed7aa;color:#9a3412;border-radius:999px;padding:3px 4px 3px 12px;font-size:13px;font-weight:800}
+#schedView .swarn .swx{width:24px;height:24px;line-height:24px;font-size:14px}
+#schedView .swarn .swall{margin:0;align-self:center;font-size:13px}
 .swarn{background:#fff7ed;border:2px solid #fed7aa;color:#9a3412;border-radius:16px;padding:10px 14px;font-size:15px;font-weight:700;margin-bottom:10px;display:grid;gap:4px}
-.swrap{overflow:auto;max-height:calc(100vh - 290px);border:1px solid var(--line);border-radius:18px;background:#fff;-webkit-overflow-scrolling:touch}
+.swrap{overflow:auto;max-height:calc(100vh - 250px);height:auto;border:1px solid var(--line);border-radius:18px;background:#fff;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .swrap.busy{opacity:.75}
 .sgrid{border-collapse:separate;border-spacing:0;min-width:100%}
 .sgrid th,.sgrid td{padding:2px;border-bottom:1px solid #f1f5f9}
 .sgrid thead th{position:sticky;background:#fff;z-index:2}
-.sgrid thead tr:first-child th{top:0;height:30px}
-.sgrid thead tr:nth-child(2) th{top:30px;border-bottom:2px solid var(--line)}
-.sgrid th.sec{font-size:13px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#4338ca;text-align:left;padding:6px 8px;border-left:2px solid #e0e7ff}
-.sgrid th.tcol{position:sticky;left:0;z-index:3;background:#fff;font-size:13px;font-weight:800;color:var(--muted);text-align:right;padding:0 8px;white-space:nowrap;min-width:78px}
+.sgrid thead tr:first-child th{top:0;height:28px}
+.sgrid thead tr:nth-child(2) th{top:28px;border-bottom:2px solid var(--line)}
+.sgrid th.sec{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;text-align:center;padding:4px 6px;white-space:nowrap}
+.sgrid th.tcol{position:sticky;left:0;z-index:3;background:#fff;font-size:12px;font-weight:800;color:var(--muted);text-align:right;padding:0 6px 0 4px;white-space:nowrap;width:1%}
 .sgrid thead th.tcol{z-index:4}
-.sgrid tbody th.tcol i{display:block;font-style:normal;color:#dc2626;font-size:11px;text-transform:uppercase}
-.sgrid th.team{min-width:118px;max-width:150px;vertical-align:bottom;padding:6px 3px}
-.sgrid .tb{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;border-radius:999px;background:#4338ca;color:#fff;font-size:12px;font-weight:900;padding:0 6px;margin-bottom:4px}
-.sgrid .tn{display:block;width:100%;text-align:left;font-size:14px;font-weight:800;padding:4px 6px;border-radius:9px;background:#f8fafc;margin-top:3px;white-space:nowrap;overflow:hidden}
+.sgrid tbody th.tcol i{display:block;font-style:normal;color:#dc2626;font-size:10px;text-transform:uppercase}
+.sgrid .sx{border-left:3px solid #94a3b8}
+.sgrid th.team{min-width:100px;max-width:160px;vertical-align:bottom;padding:4px 3px}
+.sgrid .thd{display:flex;align-items:center;gap:4px;margin-bottom:2px;min-height:24px}
+.sgrid .tb{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;border-radius:999px;background:#334155;color:#fff;font-size:11px;font-weight:900;padding:0 5px;flex:none}
+.sgrid .sav{width:24px;height:24px;border-radius:50%;object-fit:cover;background:#e4e4e7;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:#52525b;overflow:hidden;-webkit-user-drag:none}
+.sgrid .tn{display:block;width:100%;text-align:left;font-size:13px;font-weight:800;padding:3px 5px;border-radius:8px;background:#f8fafc;margin-top:2px;white-space:nowrap;overflow:hidden}
 .sgrid .tn:active{background:#e0e7ff}
 .sgrid tr.past td,.sgrid tr.past th.tcol{opacity:.38}
 .sgrid tr.now th.tcol{color:#dc2626}
 .sgrid tr.now td{background:#fef2f2}
-.sc{display:flex;align-items:center;justify-content:center;width:100%;min-height:40px;border-radius:10px;font-size:13px;font-weight:800;padding:2px 6px;border:2px solid transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sc{display:flex;align-items:center;justify-content:center;width:100%;min-height:32px;border-radius:9px;font-size:12px;font-weight:800;padding:2px 5px;border:2px solid transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .sc span{white-space:nowrap;overflow:hidden}
-.sc.same{opacity:.8}
-.sc.k-gate{background:#dbeafe;color:#1e3a8a}.sc.k-brk{background:#ede9fe;color:#5b21b6}.sc.k-dir{background:#fef3c7;color:#92400e}
-.sc.k-roam{background:#ccfbf1;color:#115e59}.sc.k-oasis{background:#dcfce7;color:#166534}.sc.k-gs{background:#fce7f3;color:#9d174d}
-.sc.k-fix{background:#f1f5f9;color:#64748b}.sc.k-other{background:#f5f5f4;color:#44403c}.sc.k-empty{background:#fff;border:2px dashed #e2e8f0;color:#94a3b8}
-.sc.hot{border-color:#4338ca;box-shadow:0 0 0 3px #c7d2fe}.sc.lift{opacity:.35}.sc.cur{border-color:var(--ink)}
+.sc.k-gate{background:#dbeafe;color:#1e3a8a}.sc.k-brk{background:#e6e6e6;color:#3d3d3d}.sc.k-dir{background:#b7e1cd;color:#0b5e3a}
+.sc.k-roam{background:#e6cff2;color:#5a3286}.sc.k-oasis{background:#d9f2e6;color:#0b5e3a}.sc.k-gs{background:#c6dbe1;color:#215a6c}
+.sc.k-fix{background:#d9d9d9;color:#000}.sc.k-other{background:#f5f5f4;color:#44403c}.sc.k-empty{background:#fff;border:2px dashed #e2e8f0;color:#94a3b8}
+.sc.hot{border-color:#4338ca!important;box-shadow:0 0 0 3px #c7d2fe}.sc.lift{opacity:.35}.sc.cur{border-color:var(--ink)!important}
 .sghost{position:fixed;z-index:200;pointer-events:none;transform:translate(-50%,-60%) scale(1.08);min-width:110px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.swarn .swl{display:flex;align-items:flex-start;gap:10px}
+.swarn .swl span{flex:1}
+.swarn .swx{flex:none;width:30px;height:30px;border-radius:50%;background:#fed7aa;color:#9a3412;font-weight:900;font-size:16px;line-height:30px;text-align:center}
+.swarn .swall{justify-self:start;margin-top:4px;font-size:14px;font-weight:800;color:#9a3412;text-decoration:underline}
+.srest small{margin-left:auto;font-size:13px;color:var(--muted);font-weight:700}
 .sopts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
 .sopts .sc{min-height:56px;font-size:16px}
 .srest{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800;padding:10px 14px;border-radius:14px;border:2px solid var(--line);margin-top:6px}
@@ -836,7 +847,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '87';
+const BUILT_VERSION = '88';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -922,7 +933,7 @@ const Mock = (() => {
     const cols = [], add = (sec, dept, num, all, pos, brk) => {
       const cells = slots.map((t, i) => i === 0 ? 'Check-in' : i === 1 ? 'Meeting' : i === slots.length - 2 ? 'Egress' : i === slots.length - 1 ? 'Check-out' : pos);
       (brk || []).forEach(([i, b]) => { cells[i] = b; });
-      cols.push({ c: 3 + cols.length, num, all, names: all, label: all.join(' & '), sec, dept, cells });
+      cols.push({ c: 3 + cols.length, num, all, names: all, label: all.join(' & '), sec: cols.length % 2 ? num : sec, dept: 'other', cells });
     };
     const team = i => [FIRST[6 + i * 2], FIRST[7 + i * 2]];
     [0, 1, 2].forEach(i => add('SOUTH GATE', 'gates', String(i + 1), team(i), 'South Gate', [[8 + i, 'Break (A)'], [9 + i, 'Break (B)']]));
@@ -931,6 +942,8 @@ const Mock = (() => {
     add('Special Ops', 'roam', '9', [team(8)[0]], 'Roaming', [[6, 'Break'], [8, 'South Gate'], [9, 'South Gate'], [10, 'VIP Gate']]);
     add('Special Ops', 'roam', '10', [team(8)[1]], 'VIP Directional', [[6, 'Break']]);
     add('Special Ops', 'roam', '11', ['Scott'], 'Roaming', []);
+    add('Special Ops', 'roam', '12', [FIRST[0]], 'North Directional', [[7, 'Break']]);
+    add('Special Ops', 'roam', '13', [FIRST[1]], 'South Directional', [[9, 'Break']]);
     add('GUEST SERVICES', 'gs', 'GS CONTAINER', team(9), 'Guest Services', [[7, 'Break']]);
     add('OASIS', 'oasis', 'OASIS 1', [FIRST[2], FIRST[3]], 'Oasis', [[9, 'Break']]);
     return { id: 'Staff Schedule', tab: 'Staff Schedule', title: 'Sunday · Sample', slots, cols, night: db.activeDay,
@@ -1028,13 +1041,53 @@ const Mock = (() => {
  * Tonight's staff schedule from the Master Timesheet, next to Staff Placements. Gates / Roaming / GS Container / Oasis.
  * The sheet stays the one copy: the app writes single cells and the server checks each cell still says what this screen
  * showed, so two people (or the sheet and the app) never overwrite each other. Edits on the sheet show here by themselves.
- * - Tap a spot: pick a position (optionally through the end of the night).
+ * - Tap a spot: pick a position. "How long" cycles with a tap: 30 min, Until next break, For the rest of the night (12/6).
  * - Hold a spot, drag it onto another spot: they swap (move a break to 2:00, cover a gate with Special Ops).
- * - Tap a name: Break now (5-minute breaking soon so base knows they are coming; base still clocks them out),
+ * - Tap a name: Send to Break (5-minute breaking soon so base knows they are coming; base still clocks them out),
  *   Push break 30 min, Redeploy the team from now.
  * - Past time slots are greyed out and locked. Undo for 20 seconds after every change.
  */
-const SCHED_DEPTS = [['gates', 'Gates'], ['roam', 'Roaming'], ['gs', 'GS Container'], ['oasis', 'Oasis'], ['other', 'Other']];
+// Tabs (Daniel 12/6): Gates, then Spec Ops, then GS Container and Oasis together.
+const SCHED_DEPTS = [['gates', 'Gates'], ['spec', 'Spec Ops'], ['gso', 'GS & Oasis']];
+// Colors copied from the Master Timesheet grid (12/6), so a spot looks the same here as on the sheet.
+const SCHED_COLORS = [
+  [/^south gate$/i, '#bfe1f6', '#0a53a8'], [/^vip gate$/i, '#ffe5a0', '#473821'], [/^north gate$/i, '#ffc8aa', '#753800'],
+  [/^roaming$/i, '#e6cff2', '#5a3286'], [/directional/i, '#b7e1cd', '#0b5e3a'], [/^oasis/i, '#d9f2e6', '#0b5e3a'],
+  [/guest services|gs container/i, '#c6dbe1', '#215a6c'], [/^special ops$/i, '#eef7e3', '#356854'],
+  [/^break \(a\)$/i, '#f3f3f3', '#000000'], [/^break \(b\)$/i, '#d9d9d9', '#000000'], [/^break$/i, '#e6e6e6', '#3d3d3d'],
+  [/^egress$/i, '#11744b', '#d4edbc'], [/^check-?\s?(in|out)$/i, '#d9d9d9', '#000000'], [/^meeting$/i, '#ea9999', '#000000']];
+function schedColor(x) {
+  const t = String(x || '').trim(); if (!t) return '';
+  const m = SCHED_COLORS.find(([rx]) => rx.test(t));
+  return m ? `background:${m[1]};color:${m[2]}` : '';
+}
+/** A column's section and tab. The sheet's section row (SOUTH GATE, VIP GATE, Special Ops, GUEST SERVICES, OASIS)
+ *  when the server read it; otherwise the team's first post of the night (South Gate, Roaming, Oasis...). */
+function schedSec(c) {
+  let sec = String(c.sec || '').trim();
+  if (!sec || sec === String(c.num || '').trim() || !/gate|special|roam|direct|guest|container|oasis/i.test(sec)) {
+    const first = (c.cells || []).find(x => x && !isBreakCell(x) && !fixedCell(x)) || '';
+    sec = /direct|roam|breaker/i.test(first) ? 'Special Ops' : /guest|container/i.test(first) ? 'Guest Services' : /oasis/i.test(first) ? 'Oasis' : first || 'Special Ops';
+  }
+  const dept = /direct|special|roam|breaker/i.test(sec) ? 'spec' : /gate/i.test(sec) ? 'gates' : /guest|container|\bgs\b|oasis/i.test(sec) ? 'gso' : 'spec';
+  return { sec: secName(sec), dept };
+}
+const schedCols = sc => sc.cols.map((c, ci) => Object.assign({ ci }, c, schedSec(c)));
+/** How long a change lasts (12/6): tap to cycle. Rows it covers, from row `from` on; breaks, Egress and Check-out stay. */
+const SPANS = [['one', '30 min'], ['next', 'Until next break'], ['rest', 'For the rest of the night']];
+function spanRows(cells, from, mode, forceFirst) {
+  const rows = []; let started = false;
+  for (let j = from; j < cells.length; j++) {
+    const x = cells[j], skip = isBreakCell(x) || fixedCell(x);
+    if (j === from && forceFirst) { rows.push(j); started = true; if (mode === 'one') break; continue; }
+    if (skip) { if (started && mode === 'next') break; continue; }
+    rows.push(j); started = true;
+    if (mode === 'one') break;
+  }
+  return rows;
+}
+const spanBtn = mode => `<button class="srest on" data-pact="span">${I.clock}<span>How long: <b>${SPANS.find(x => x[0] === mode)[1]}</b></span><small>tap to change</small></button>`;
+const nextSpan = mode => SPANS[(SPANS.findIndex(x => x[0] === mode) + 1) % SPANS.length][0];
 const schedOn = st => !!(st && st.settings && st.settings.schedTest);
 const secName = sec => cap(sec).replace(/\bVip\b/g, 'VIP').replace(/\bGs\b/g, 'GS');
 const isBreakCell = x => /\bbreak\b/i.test(x || '');
@@ -1084,9 +1137,9 @@ function schedPerson(st, name) {
   const pick = ini ? hits.filter(p => String(p.name.split(' ').slice(-1)[0] || '').toLowerCase().startsWith(ini.replace('.', '').toLowerCase())) : hits;
   return pick.length === 1 ? pick[0] : null;
 }
-function schedWarnings(sc, tms, now, dept) {
+function schedWarnings(sc, tms, now, dept, all) {
   const out = [];
-  const cols = sc.cols.filter(c => c.dept === dept);
+  const cols = all.filter(c => c.dept === dept);
   if (dept === 'gates') {
     const secs = [...new Set(cols.map(c => c.sec))];
     secs.forEach(sec => {
@@ -1094,7 +1147,7 @@ function schedWarnings(sc, tms, now, dept) {
       sc.slots.forEach((t, i) => {
         if (slotPast(tms[i], now)) return;
         const off = team.filter(c => /^\s*break\s*$/i.test(c.cells[i])).length; if (!off) return;   // whole team on break (Break (A) leaves the partner there)
-        const at = sc.cols.filter(c => String(c.cells[i]).toLowerCase() === pos).length;
+        const at = all.filter(c => String(c.cells[i]).toLowerCase() === pos).length;
         if (at < team.length) out.push(`${secName(sec)} at ${esc(t.label.split(/\s*[-–]\s*/)[0])}: ${off} team${off > 1 ? 's' : ''} on break, ${team.length - at} short`);
       });
     });
@@ -1105,45 +1158,80 @@ function schedWarnings(sc, tms, now, dept) {
   }));
   return out;
 }
+/** The grid fills the screen down to the tab bar, so the grid scrolls and the page does not (12/6). */
+function fitSchedHeight(wrap) {
+  wrap = wrap || $('#schedView .swrap'); if (!wrap || !wrap.offsetParent) return;
+  const nav = document.querySelector('nav'), navH = nav ? nav.getBoundingClientRect().height : 80;
+  const top = wrap.getBoundingClientRect().top + scrollY;
+  const h = Math.max(320, Math.round(innerHeight - top - navH - 14)) + 'px';
+  if (wrap.style.maxHeight !== h) wrap.style.maxHeight = h;
+}
+addEventListener('resize', () => fitSchedHeight());
+/** Sets an element's HTML only when it changed, so the grid (and where it is scrolled to) is not rebuilt for nothing. */
+function setHtml(el, html) { if (el && el._h !== html) { el.innerHTML = html; el._h = html; return true; } return false; }
+const schedDismissed = () => { const d = LS.get('schedDismiss', {}) || {}; return d[(S.sched && S.sched.night) || ''] || []; };
 function renderSched(st) {
   const root = $('#schedView'); if (!root) return;
-  if (!schedOn(st)) { root.innerHTML = `<div class="empty"><b>The Schedule tab is off.</b><br>Turn it on in Settings > Shot O'clock.</div>`; return; }
+  const msg = h => { root._grid = false; setHtml(root, h); };
+  if (!schedOn(st)) return msg(`<div class="empty"><b>The Schedule tab is off.</b><br>Turn it on in Settings > Shot O'clock.</div>`);
   const sc = S.sched;
   if (!sc || (Date.now() - (S.schedAt || 0) > 30000 && !S.schedLoading)) fetchSched();
-  if (!sc) { root.innerHTML = `<div class="empty">Loading the schedule…</div>`; return; }
-  if (sc.off) { root.innerHTML = `<div class="empty"><b>The Schedule tab is off.</b></div>`; return; }
-  if (sc.err) { root.innerHTML = `<div class="empty"><b>${esc(sc.err)}</b></div>`; return; }
-  const now = Date.now(), tms = slotTimes(st, sc);
-  const have = {}; sc.cols.forEach(c => { have[c.dept] = (have[c.dept] || 0) + 1; });
+  if (!sc) return msg(`<div class="empty">Loading the schedule…</div>`);
+  if (sc.off) return msg(`<div class="empty"><b>The Schedule tab is off.</b></div>`);
+  if (sc.err) return msg(`<div class="empty"><b>${esc(sc.err)}</b></div>`);
+  if (sdrag) return;   // never redraw under a finger that is dragging
+  const now = Date.now(), tms = slotTimes(st, sc), all = schedCols(sc);
+  const have = {}; all.forEach(c => { have[c.dept] = (have[c.dept] || 0) + 1; });
   if (!have[S.schedDept]) S.schedDept = (SCHED_DEPTS.find(([k]) => have[k]) || ['gates'])[0];
   const dept = S.schedDept;
   const chips = SCHED_DEPTS.filter(([k]) => have[k]).map(([k, l]) => `<button class="fchip ${dept === k ? 'on' : ''}" data-sdept="${k}">${l}<b>${have[k]}</b></button>`).join('');
-  const cols = sc.cols.map((c, ci) => Object.assign({ ci }, c)).filter(c => c.dept === dept);
-  const secs = []; cols.forEach(c => { const l = secs[secs.length - 1]; if (l && l.sec === c.sec) l.n++; else secs.push({ sec: c.sec, n: 1 }); });
-  const warn = schedWarnings(sc, tms, now, dept);
+  const cols = all.filter(c => c.dept === dept);
+  const secs = []; cols.forEach(c => { const l = secs[secs.length - 1]; if (l && l.sec === c.sec) l.n++; else { secs.push({ sec: c.sec, n: 1 }); c.sx = 1; } });
+  const gone = schedDismissed();
+  const warn = schedWarnings(sc, tms, now, dept, all).filter(w => gone.indexOf(w) < 0);
+  S.schedWarnList = warn;
   const nowRow = tms.findIndex(t => t.a != null && t.a <= now && now < t.b);
-  const head1 = `<tr><th class="tcol"></th>${secs.map(s => `<th class="sec" colspan="${s.n}">${esc(secName(s.sec) || ' ')}</th>`).join('')}</tr>`;
-  const head2 = `<tr><th class="tcol">Time</th>${cols.map(c => `<th class="team"><span class="tb">${esc(badge(c.num) || '•')}</span>${
-    (c.names.length ? c.names : ['(no name)']).map((n, ni) => `<button class="tn fit" data-sp="${c.ci}:${ni}">${esc(n)}</button>`).join('')}</th>`).join('')}</tr>`;
+  const sx = c => c.sx && secs.length > 1 ? ' sx' : '';
+  const head1 = `<tr><th class="tcol"></th>${secs.map((s, i) => `<th class="sec${i && secs.length > 1 ? ' sx' : ''}" colspan="${s.n}" style="${schedColor(s.sec)}">${esc(secName(s.sec) || ' ')}</th>`).join('')}</tr>`;
+  const head2 = `<tr><th class="tcol">Time</th>${cols.map(c => {
+    const names = c.names.length ? c.names : ['(no name)'];
+    const pics = c.names.map(n => { const p = schedPerson(st, n); return (p && avImg(p, 'sav', 64)) || `<span class="sav">${esc(initials(n))}</span>`; }).join('');
+    return `<th class="team${sx(c)}"><div class="thd"><span class="tb">${esc(badge(c.num) || '•')}</span>${pics}</div>${
+      names.map((n, ni) => `<button class="tn fit" data-sp="${c.ci}:${ni}">${esc(n)}</button>`).join('')}</th>`; }).join('')}</tr>`;
   const rows = sc.slots.map((t, ri) => {
     const past = slotPast(tms[ri], now);
     return `<tr class="${past ? 'past' : ''} ${ri === nowRow ? 'now' : ''}"><th class="tcol">${esc(t.label.replace(/\s*[-–]\s*.*$/, ''))}${ri === nowRow ? '<i>now</i>' : ''}</th>${cols.map(c => {
-      const x = c.cells[ri], k = cellKind(x), same = ri && c.cells[ri - 1] === x && x;
-      const hot = S.schedHot === c.ci + ':' + ri ? ' hot' : '', src = sdrag && sdrag.key === c.ci + ':' + ri ? ' lift' : '';
-      return `<td><button class="sc k-${k}${same ? ' same' : ''}${hot}${src}" data-sc="${c.ci}:${ri}"><span class="fit">${esc(x || ' ')}</span></button></td>`;
+      const x = c.cells[ri], k = cellKind(x);
+      const hot = S.schedHot === c.ci + ':' + ri ? ' hot' : '';
+      return `<td class="${sx(c).trim()}"><button class="sc k-${k}${hot}" style="${schedColor(x)}" data-sc="${c.ci}:${ri}"><span class="fit">${esc(x || ' ')}</span></button></td>`;
     }).join('')}</tr>`;
   }).join('');
   const undo = S.schedUndo && S.schedUndo.until > now
     ? `<div class="sundo"><span>${esc(S.schedUndo.label)}</span><button data-sundo="1">Undo</button></div>` : '';
-  root.innerHTML = `<div class="shead"><div class="chips">${chips}</div>
-      <div class="snote">${esc(sc.title || '')} · Changes save to the Master Timesheet; sheet edits show here within a minute.${sc.url ? ` <a href="${esc(sc.url)}" target="_blank" rel="noopener">Open the sheet</a>` : ''}</div></div>
-    ${warn.length ? `<div class="swarn">${warn.slice(0, 6).map(w => `<div>⚠ ${w}</div>`).join('')}${warn.length > 6 ? `<div>and ${warn.length - 6} more</div>` : ''}</div>` : ''}
-    <div class="swrap${S.schedBusy ? ' busy' : ''}"><table class="sgrid"><thead>${head1}${head2}</thead><tbody>${rows}</tbody></table></div>
-    <div class="shelp">Tap a spot to change it. Hold a spot and drag it onto another to swap them. Tap a name for Break now, Push break or Redeploy.</div>${undo}`;
+  if (!root._grid) {
+    root.innerHTML = `<div class="shead"></div><div class="swbox"></div><div class="swrap"><table class="sgrid"></table></div>
+      <div class="shelp">Tap a spot to change it. Hold a spot and drag it onto another to swap them (drag to an edge to scroll). Tap a name to Send to Break, Push break or Redeploy.</div><div class="subox"></div>`;
+    root._h = null; root._grid = true; root._dept = null;
+    const w = root.querySelector('.swrap');
+    w.onscroll = () => { (S.schedPos = S.schedPos || {})[root._dept] = { t: w.scrollTop, l: w.scrollLeft }; };
+  }
   const wrap = root.querySelector('.swrap');
-  if (wrap && S.schedTop != null) wrap.scrollTop = S.schedTop;   // live updates keep the grid where it was
-  if (nowRow > 2 && !S.schedScrolled && wrap) { S.schedScrolled = true; const r = root.querySelector('tr.now'); if (r) wrap.scrollTop = Math.max(0, r.offsetTop - 110); }
-  if (wrap) wrap.onscroll = () => { S.schedTop = wrap.scrollTop; };
+  setHtml(root.querySelector('.shead'), `<div class="chips">${chips}</div>
+      <div class="snote">${esc(sc.title || '')} · Changes save to the Master Timesheet; sheet edits show here within a minute.${sc.url ? ` <a href="${esc(sc.url)}" target="_blank" rel="noopener">Open the sheet</a>` : ''}</div>`);
+  setHtml(root.querySelector('.swbox'), warn.length ? `<div class="swarn">${warn.slice(0, 6).map((w, i) => `<div class="swl"><span>⚠ ${w}</span><button class="swx" data-sdis="${i}" aria-label="Dismiss">×</button></div>`).join('')}${warn.length > 6 ? `<div class="swl">and ${warn.length - 6} more</div>` : ''}<button class="swall" data-sdis="all">Dismiss all</button></div>` : '');
+  setHtml(root.querySelector('.subox'), undo);
+  wrap.classList.toggle('busy', !!S.schedBusy);
+  const deptChanged = root._dept !== dept;
+  if (deptChanged) root._dept = dept;
+  // The grid keeps its scroll spot: only the cells inside are replaced, the scrolling box stays (12/6).
+  const t0 = wrap.scrollTop, l0 = wrap.scrollLeft;
+  if (setHtml(wrap.firstElementChild, `<thead>${head1}${head2}</thead><tbody>${rows}</tbody>`) || deptChanged) {
+    const pos = deptChanged ? (S.schedPos || {})[dept] : { t: t0, l: l0 };
+    wrap.scrollTop = pos ? pos.t : 0; wrap.scrollLeft = pos ? pos.l : 0;
+  }
+  fitSchedHeight(wrap);
+  // First open: start at the time slot happening now.
+  if (nowRow > 2 && !S.schedScrolled) { S.schedScrolled = true; const r = wrap.querySelector('tr.now'); if (r && !(S.schedPos || {})[dept]) wrap.scrollTop = Math.max(0, r.offsetTop - 120); }
 }
 /** Sends cell edits [{ ci, ri, to }]. Shows them at once; the server's answer (or the sheet as it is) replaces them. */
 async function schedEdit(list, why, undoable) {
@@ -1153,7 +1241,7 @@ async function schedEdit(list, why, undoable) {
     .filter(e => e.from !== e.to);
   if (!edits.length) return;
   edits.forEach(e => { sc.cols[e.ci].cells[e.ri] = e.to; });
-  S.schedBusy = true; S.schedUndo = null; renderSched(V()); fitText($('#schedView'));
+  S.schedBusy = true; S.schedUndo = null; renderSched(V()); fitText($('#schedView .swrap'));
   try {
     const r = await call('api_scheduleEdit', { edits: edits.map(({ r, c, from, to }) => ({ r, c, from, to })), why: why || '', opId: uid() });
     S.online = true;
@@ -1172,27 +1260,27 @@ async function schedEdit(list, why, undoable) {
   S.schedBusy = false; syncDot(); renderAll();
 }
 const slotStartTxt = t => esc(String(t.label || '').split(/\s*[-–]\s*/)[0]);
-/** Tap a spot: pick what it is. "Through the end of the night" fills the later spots of this column too (not breaks,
- *  Egress or Check-out). */
+/** Tap a spot: pick what it is. "How long" cycles with a tap (12/6): 30 min (this spot), Until next break,
+ *  For the rest of the night. Later spots that are breaks, Egress or Check-out stay as they are. */
 function openSchedCell(ci, ri) {
   const sc = S.sched, c = sc.cols[ci], t = sc.slots[ri];
-  let rest = false;
+  let mode = 'one';
   const opts = (sc.options || []).filter(o => !fixedCell(o));
   const draw = () => popOpen(`<div class="mname">${c.num ? 'Team ' + esc(c.num) : esc(secName(c.sec))} · ${slotStartTxt(t)}</div>
     <div class="msub">${esc(c.names.join(' & '))}${c.cells[ri] ? ' · now <b>' + esc(c.cells[ri]) + '</b>' : ''}</div>
-    <button class="srest ${rest ? 'on' : ''}" data-pact="rest">${rest ? I.check : ''}<span>Through the end of the night</span></button>
-    <div class="sopts">${opts.map(o => `<button class="sc k-${cellKind(o)} ${o === c.cells[ri] ? 'cur' : ''}" data-pact="set" data-v="${esc(o)}"><span>${esc(o)}</span></button>`).join('')}
+    ${spanBtn(mode)}
+    <div class="sopts">${opts.map(o => `<button class="sc k-${cellKind(o)} ${o === c.cells[ri] ? 'cur' : ''}" style="${schedColor(o)}" data-pact="set" data-v="${esc(o)}"><span>${esc(o)}</span></button>`).join('')}
       <button class="sc k-empty" data-pact="set" data-v=""><span>Clear</span></button></div>`, (act, el) => {
-    if (act === 'rest') { rest = !rest; draw(); return; }
+    if (act === 'span') { mode = nextSpan(mode); draw(); return; }
     if (act !== 'set') return;
-    const to = el.dataset.v, list = [{ ci, ri, to }];
-    if (rest) for (let j = ri + 1; j < sc.slots.length; j++) { const x = c.cells[j]; if (!isBreakCell(x) && !fixedCell(x)) list.push({ ci, ri: j, to }); }
+    const to = el.dataset.v, list = spanRows(c.cells, ri, mode, true).map(j => ({ ci, ri: j, to }));
     popClose();
-    schedEdit(list, (c.num ? 'Team ' + c.num : secName(c.sec)) + ': ' + (to || 'cleared') + ' at ' + String(t.label).split(/\s*[-–]\s*/)[0] + (rest ? ' to the end' : ''));
+    schedEdit(list, (c.num ? 'Team ' + c.num : secName(c.sec)) + ': ' + (to || 'cleared') + ' at ' + String(t.label).split(/\s*[-–]\s*/)[0]
+      + (mode === 'rest' ? ' to the end' : mode === 'next' ? ' until the next break' : ''));
   });
   draw();
 }
-/** Tap a name: Break now, Push break 30 min, Redeploy the team from now. */
+/** Tap a name: Send to Break, Push break 30 min, Redeploy the team from now (how long cycles, like a spot). */
 function openSchedPerson(ci, ni) {
   const st = V(), sc = S.sched, c = sc.cols[ci], name = c.names[ni] || '', p = name ? schedPerson(st, name) : null;
   const now = Date.now(), tms = slotTimes(st, sc);
@@ -1204,18 +1292,20 @@ function openSchedPerson(ci, ni) {
   const both = nb >= 0 && !/\(\s*[ab]\s*\)|break\s+[ab]\s*$/i.test(c.cells[nb]) && c.names.length > 1;
   const s = p ? statusOf(p.t) : 'none';
   const opts = (sc.options || []).filter(o => !fixedCell(o) && !isBreakCell(o));
-  let redeploy = false;
+  let redeploy = false, mode = 'rest';
   const draw = () => popOpen(`<div class="mname">${esc(name || 'Team ' + c.num)}</div>
     <div class="msub">${c.num ? 'Team ' + esc(c.num) + ' · ' : ''}${esc(secName(c.sec))}${p ? '' : ' · not matched to the roster'}${nb >= 0 ? '<br>Next break on the schedule: <b>' + slotStartTxt(sc.slots[nb]) + '</b>' + (both ? ' (with their partner)' : '') : '<br>No break left on the schedule'}</div>
-    ${redeploy ? `<div class="psub">Redeploy ${c.names.length > 1 ? 'the team' : esc(name)} from ${slotStartTxt(sc.slots[cur])} to the end of the night (breaks stay where they are)</div>
-      <div class="sopts">${opts.map(o => `<button class="sc k-${cellKind(o)}" data-pact="dep" data-v="${esc(o)}"><span>${esc(o)}</span></button>`).join('')}</div>
+    ${redeploy ? `<div class="psub">Redeploy ${c.names.length > 1 ? 'the team' : esc(name)} from ${slotStartTxt(sc.slots[cur])} (breaks stay where they are)</div>
+      ${spanBtn(mode)}
+      <div class="sopts">${opts.map(o => `<button class="sc k-${cellKind(o)}" style="${schedColor(o)}" data-pact="dep" data-v="${esc(o)}"><span>${esc(o)}</span></button>`).join('')}</div>
       <button class="big ghost" data-pact="back">Back</button>` : `
-    <button class="big orange" data-pact="now" ${p && s === 'in' ? '' : 'disabled'}>${I.cup}Break now</button>
+    <button class="big orange" data-pact="now" ${p && s === 'in' ? '' : 'disabled'}>${I.cup}Send to Break</button>
     <div class="psub">${p && s === 'in' ? 'Shows ' + esc(name.split(' ')[0]) + ' in Breaking Soon for the next 5 minutes so base knows they are coming. Base still clocks them out for break.' : p ? esc(name.split(' ')[0]) + ' is not clocked in and working.' : 'Not matched to anyone on the roster.'}</div>
     <button class="big ghost" data-pact="push" ${canPush ? '' : 'disabled'}>${I.clock}Push break 30 min</button>
     <div class="psub">${canPush ? 'Moves the ' + slotStartTxt(sc.slots[nb]) + ' break to ' + slotStartTxt(sc.slots[nb + 1]) + (both ? ' for both partners' : '') + ' on the schedule.' : nb >= 0 ? 'The slot after that break is a break, Egress or the end of the night. Drag the break to another time instead.' : 'No break left on the schedule.'}</div>
     <button class="big ghost" data-pact="redeploy">${I.map}Redeploy from now</button>`}`, (act, el) => {
     if (act === 'redeploy') { redeploy = true; draw(); return; }
+    if (act === 'span') { mode = nextSpan(mode); draw(); return; }
     if (act === 'back') { redeploy = false; draw(); return; }
     if (act === 'now') {
       popClose();
@@ -1229,15 +1319,16 @@ function openSchedPerson(ci, ni) {
       return;
     }
     if (act === 'dep') {
-      const to = el.dataset.v, list = [];
-      for (let j = cur; j < sc.slots.length; j++) { const x = c.cells[j]; if (!isBreakCell(x) && !fixedCell(x)) list.push({ ci, ri: j, to }); }
+      const to = el.dataset.v, list = spanRows(c.cells, cur, mode, false).map(j => ({ ci, ri: j, to }));
       popClose();
-      schedEdit(list, (c.num ? 'Team ' + c.num : name) + ' redeployed to ' + to);
+      if (!list.length) return toast('Nothing to change: the rest of the night is breaks, Egress or Check-out.', true);
+      schedEdit(list, (c.num ? 'Team ' + c.num : name) + ' redeployed to ' + to + (mode === 'one' ? ' for 30 min' : mode === 'next' ? ' until the next break' : ''));
     }
   });
   draw();
 }
-// Hold a spot, drag it onto another spot: they swap.
+// Hold a spot, drag it onto another spot: they swap. Near an edge of the grid it scrolls by itself (12/6), up and
+// left too, so a break can be dragged to a time that is off screen.
 let sdrag = null;
 document.addEventListener('pointerdown', e => {
   if (S.view !== 'sched' || S.settingsOpen || S.modal || S.pop || VIEW_ONLY) return;
@@ -1246,26 +1337,53 @@ document.addEventListener('pointerdown', e => {
   const tms = slotTimes(V(), S.sched);
   if (slotPast(tms[ri], Date.now())) return;
   const x0 = e.clientX, y0 = e.clientY;
+  let lx = x0, ly = y0, raf = 0;
+  const wrap = $('#schedView .swrap');
+  const hover = () => {
+    const over = document.elementFromPoint(lx, ly), t = over && over.closest('#schedView .sc[data-sc]');
+    const tp = t && slotPast(slotTimes(V(), S.sched)[Number(t.dataset.sc.split(':')[1])], Date.now());
+    document.querySelectorAll('#schedView .sc.hot').forEach(x => { if (x !== t) x.classList.remove('hot'); });
+    if (t && !tp && t.dataset.sc !== sdrag.key) t.classList.add('hot');
+  };
+  const tick = () => {
+    if (!sdrag || !wrap) return;
+    const r = wrap.getBoundingClientRect();
+    const hh = (wrap.querySelector('thead') || { offsetHeight: 0 }).offsetHeight;
+    const tw = (wrap.querySelector('tbody th.tcol') || { offsetWidth: 0 }).offsetWidth;
+    const top = Math.max(r.top, 0) + hh, bot = Math.min(r.bottom, innerHeight), left = r.left + tw, right = r.right, Z = 60;
+    const sp = d => Math.min(26, Math.ceil(d / 3));
+    let dy = 0, dx = 0;
+    if (ly < top + Z) dy = -sp(top + Z - ly); else if (ly > bot - Z) dy = sp(ly - (bot - Z));
+    if (lx < left + Z) dx = -sp(left + Z - lx); else if (lx > right - Z) dx = sp(lx - (right - Z));
+    const t0 = wrap.scrollTop, l0 = wrap.scrollLeft;
+    if (dy) wrap.scrollTop += dy;
+    if (dx) wrap.scrollLeft += dx;
+    // The grid is at its end but the page is not (the grid's top is above the screen): scroll the page.
+    if (dy && wrap.scrollTop === t0 && ((dy < 0 && r.top < 0) || (dy > 0 && r.bottom > innerHeight))) scrollBy(0, dy);
+    if (wrap.scrollTop !== t0 || wrap.scrollLeft !== l0 || dy) hover();
+  };
   const pend = { t: setTimeout(() => {
     sdrag = { key: ci + ':' + ri, ci, ri, ghost: null };
-    const g = document.createElement('div'); g.className = 'sghost sc k-' + cellKind(S.sched.cols[ci].cells[ri]); g.textContent = S.sched.cols[ci].cells[ri] || ' ';
+    const x = S.sched.cols[ci].cells[ri];
+    const g = document.createElement('div'); g.className = 'sghost sc k-' + cellKind(x); g.style.cssText = schedColor(x); g.textContent = x || ' ';
     document.body.appendChild(g); sdrag.ghost = g; g.style.left = x0 + 'px'; g.style.top = y0 + 'px';
     try { navigator.vibrate && navigator.vibrate(15); } catch (er) {}
     b.classList.add('lift');
+    raf = setInterval(tick, 16);   // a timer, not animation frames: those pause in some cases
   }, 350) };
   const move = ev => {
     if (!sdrag) { if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 10) stop(); return; }
-    sdrag.ghost.style.left = ev.clientX + 'px'; sdrag.ghost.style.top = ev.clientY + 'px';
-    const over = document.elementFromPoint(ev.clientX, ev.clientY), t = over && over.closest('#schedView .sc[data-sc]');
-    document.querySelectorAll('#schedView .sc.hot').forEach(x => x.classList.remove('hot'));
-    if (t && t.dataset.sc !== sdrag.key) t.classList.add('hot');
+    lx = ev.clientX; ly = ev.clientY;
+    sdrag.ghost.style.left = lx + 'px'; sdrag.ghost.style.top = ly + 'px';
+    hover();
   };
   const up = ev => {
-    const d = sdrag; stop();
+    const d = sdrag;
+    const over = d && document.elementFromPoint(ev.clientX, ev.clientY), t = over && over.closest('#schedView .sc[data-sc]');
+    stop();
     if (!d) return;
     suppressSched = true; setTimeout(() => { suppressSched = false; }, 400);
-    const over = document.elementFromPoint(ev.clientX, ev.clientY), t = over && over.closest('#schedView .sc[data-sc]');
-    renderSched(V()); fitText($('#schedView'));
+    document.querySelectorAll('#schedView .sc.hot,#schedView .sc.lift').forEach(x => x.classList.remove('hot', 'lift'));
     if (!t || t.dataset.sc === d.key) return;
     const [cj, rj] = t.dataset.sc.split(':').map(Number);
     if (slotPast(slotTimes(V(), S.sched)[rj], Date.now())) return toast('That time has passed.', true);
@@ -1278,8 +1396,9 @@ document.addEventListener('pointerdown', e => {
   };
   const block = ev => { if (sdrag) ev.preventDefault(); };
   function stop() {
-    clearTimeout(pend.t);
+    clearTimeout(pend.t); clearInterval(raf);
     if (sdrag && sdrag.ghost) sdrag.ghost.remove();
+    if (sdrag) document.querySelectorAll('#schedView .sc.hot,#schedView .sc.lift').forEach(x => x.classList.remove('hot', 'lift'));
     sdrag = null;
     removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', stop);
     removeEventListener('touchmove', block);
@@ -1292,6 +1411,14 @@ document.addEventListener('click', e => {
   if (S.view !== 'sched' || S.settingsOpen || S.modal || S.pop) return;
   const dp = e.target.closest('[data-sdept]');
   if (dp) { S.schedDept = dp.dataset.sdept; LS.set('schedDept', S.schedDept); renderSched(V()); fitText($('#schedView')); return; }
+  const ds = e.target.closest('[data-sdis]');
+  if (ds) {   // dismiss an alert on this device for tonight (12/6); a new problem still shows
+    const list = S.schedWarnList || [], key = (S.sched && S.sched.night) || '';
+    const d = LS.get('schedDismiss', {}) || {}, have = d[key] || [];
+    (ds.dataset.sdis === 'all' ? list : [list[Number(ds.dataset.sdis)]]).forEach(w => { if (w && have.indexOf(w) < 0) have.push(w); });
+    LS.set('schedDismiss', { [key]: have.slice(-200) });
+    renderSched(V()); return;
+  }
   if (e.target.closest('[data-sundo]')) { const u = S.schedUndo; S.schedUndo = null; if (u) schedEdit(u.list, 'Undo: ' + u.label, false); return; }
   if (suppressSched) return;
   const sp = e.target.closest('[data-sp]');
@@ -3046,7 +3173,7 @@ function openPostpone(id) {
   const t = ms => fmtT(new Date(ms).toISOString());
   const pp = p.pp, base = schedDue(st, Object.assign({}, p, { pp: null }));
   const nm = p.show || p.name, first = nm.split(' ')[0];
-  const cur = pp && pp.now ? 'Break now: due <b>' + t(pp.until) + '</b>' + (pp.by ? ' · by ' + esc(pp.by) : '') : pp ? (pp.hold ? 'Break on hold' + (pp.by ? ' · by ' + esc(pp.by) : '') : 'Break postponed to <b>' + t(pp.until) + '</b>' + (pp.by ? ' · by ' + esc(pp.by) : ''))
+  const cur = pp && pp.now ? 'Sent to break: due <b>' + t(pp.until) + '</b>' + (pp.by ? ' · by ' + esc(pp.by) : '') : pp ? (pp.hold ? 'Break on hold' + (pp.by ? ' · by ' + esc(pp.by) : '') : 'Break postponed to <b>' + t(pp.until) + '</b>' + (pp.by ? ' · by ' + esc(pp.by) : ''))
     : base ? 'Break due <b>' + t(base) + '</b>' : 'No break on the schedule';
   popOpen(`<div class="mname">${esc(nm)}</div><div class="msub">${cur}${pp && base ? '<br>Scheduled for ' + t(base) : ''}</div>
     ${pp ? `<button class="big green" data-pact="clear">Back on schedule</button>` : ''}
@@ -3512,7 +3639,7 @@ function goKit(key) { if (S.edit) savePartners(); S.view = KIT[key] ? key : 'rad
 $('#tabAssets').onclick = () => goKit(LS.get('assetKit', 'radio'));
 document.addEventListener('click', e => { const b = e.target.closest('[data-akit]'); if (b) goKit(b.dataset.akit); });
 $('#tabSched').innerHTML = I.cal + 'Schedule';
-$('#tabSched').onclick = () => { if (S.edit) savePartners(); S.view = 'sched'; S.settingsOpen = false; S.schedScrolled = false; S.schedTop = null; LS.set('shotView', 'sched'); scrollTo(0, 0); fetchSched(); renderAll(); };
+$('#tabSched').onclick = () => { if (S.edit) savePartners(); S.view = 'sched'; S.settingsOpen = false; S.schedScrolled = !!(S.schedPos || {})[S.schedDept]; LS.set('shotView', 'sched'); scrollTo(0, 0); fetchSched(); renderAll(); };
 $('#tabTime').onclick = () => { if (S.edit) savePartners(); S.view = 'time'; S.settingsOpen = false; LS.set('shotView', 'time'); scrollTo(0, 0); renderAll(); };
 $('#tabPlace').onclick = () => { if (S.edit) savePartners(); S.view = 'place'; S.settingsOpen = false; LS.set('shotView', 'place'); scrollTo(0, 0); renderAll(); };
 // 11/16 (v53): inside OnSite the gear opens OnSite's Settings, the one Settings for both apps (./?settings=shot).
