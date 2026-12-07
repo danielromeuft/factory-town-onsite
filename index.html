@@ -391,6 +391,7 @@ button.wb-area{width:100%;font:inherit;color:inherit;cursor:pointer} button.wb-a
 .wb-row b{display:block;font-size:19px;font-weight:900;line-height:1.2;word-break:break-word}
 .wb-row span{display:block;font-size:14px;font-weight:700;color:var(--muted);margin-top:2px}
 .wb-row em{font-style:normal;font-size:26px;font-weight:900;color:var(--fc);flex:none;font-variant-numeric:tabular-nums}
+.wb-row span.rq{display:flex;align-items:center;gap:5px;color:#16a34a;font-weight:800}.wb-row span.rq svg{width:15px;height:15px;flex:none}
 .wb-row.void{border-style:dashed;opacity:.55} .wb-row.void b,.wb-row.void em{text-decoration:line-through}
 .wb-row.fresh{animation:flash 1.4s ease-out}
 .wb-tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -606,7 +607,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '95';
+const APP_VERSION = '96';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -3115,10 +3116,19 @@ function renderBands() {
         : '<div class="wb-area' + (held ? '' : ' zero') + '">' + inner + '</div>';
     }).join('');
     const rows = d.rows;
-    const logHtml = rows.length ? rows.map(r => {
-      const k = WB_KIND[r.type], route = r.type === 'Received' ? 'From BOH to Base' : r.type === 'Issued' ? 'To ' + r.to : 'Back from ' + r.from;
+    // Finished requests (12/7): a fulfilled band request rides on the Issued entry it made; the rest (VIP upgrades
+    // released, or a request whose entry is not on this night's log) get their own row at the time they were done.
+    const doneReq = (d.requests || []).filter(q => !wbReqActive(q)), onEntry = {};
+    doneReq.forEach(q => { if (q.kind !== 'upgrade' && q.logN && rows.some(r => r.n === Number(q.logN))) onEntry[Number(q.logN)] = q; });
+    const items = rows.map(r => ({ at: r.at, r })).concat(doneReq.filter(q => !(q.kind !== 'upgrade' && onEntry[Number(q.logN)] === q))
+      .map(q => ({ at: q.fulAt || q.ackAt || q.at, q }))).sort((a, b) => b.at - a.at);
+    const logHtml = items.length ? items.map(({ r, q }) => {
+      if (q) return wbReqRow(q);
+      const k = WB_KIND[r.type], route = r.type === 'Received' ? 'From BOH to Base' : r.type === 'Issued' ? 'To ' + r.to : 'Back from ' + r.from, rq = onEntry[r.n];
       return '<button class="wb-row' + (r.status === 'Void' ? ' void' : '') + (r.n === wb.fresh ? ' fresh' : '') + '" data-n="' + r.n + '" style="--fc:' + k.color + '"><i></i><div><b>' + esc(route) + '</b><span>' +
-        esc(fmtT(r.at) + ' · ' + r.by + (r.status === 'Void' ? ' · Void' : '') + (r.note ? ' · ' + r.note : '')) + '</span></div><em>' + (r.type === 'Issued' ? '−' : '+') + wbFmt(r.qty) + '</em></button>';
+        esc(fmtT(r.at) + ' · ' + r.by + (r.status === 'Void' ? ' · Void' : '') + (r.note ? ' · ' + r.note : '')) + '</span>' +
+        (rq ? '<span class="rq">' + I.check + esc('Request #' + rq.n + ' fulfilled · asked ' + fmtT(rq.at) + ' by ' + rq.by + (rq.ackBy && rq.ackBy !== rq.fulBy ? ' · acknowledged by ' + rq.ackBy : '')) + '</span>' : '') +
+        '</div><em>' + (r.type === 'Issued' ? '−' : '+') + wbFmt(r.qty) + '</em></button>';
     }).join('') : past ? '<div class="empty">Nothing logged for ' + esc(d.night) + '.</div>' : '<div class="empty">Nothing logged for ' + esc(d.night) + ' yet.<br>Start with <b>Received from BOH</b> when the bands arrive.</div>';
     m.innerHTML = '<div class="wb">' +
       '<div class="wb-hero"><div class="k"><span>VIP bands' + (d.event ? ' · ' + esc(d.event) : '') + '</span>' +
@@ -3138,7 +3148,7 @@ function renderBands() {
       (past ? '' : wbUpgHtml()) +
       wbReqHtml(d) +
       '<div class="wb-h">Out with each area<small>' + wbFmt(t.out) + ' out</small></div><div class="wb-areas">' + areaHtml + '</div>' +
-      '<div class="wb-h">Log<small>' + rows.length + ' ' + (rows.length === 1 ? 'entry' : 'entries') + '</small></div><div class="wb-log">' + logHtml + '</div></div>';
+      '<div class="wb-h">Log<small>' + items.length + ' ' + (items.length === 1 ? 'entry' : 'entries') + '</small></div><div class="wb-log">' + logHtml + '</div></div>';
     if ($('#wbIssue')) {
       $('#wbIssue').onclick = () => wbGo('Issued');
       $('#wbRecv').onclick = () => wbGo('Received');
@@ -3292,15 +3302,22 @@ function wbDetail(r) {
  * notification on their signed-in devices; tapping it opens this screen on the request, where one of them taps
  * Acknowledge (api_bandAck). The asker sees who acknowledged and when (and gets a push back). No email. */
 const wbReqOpen = () => ((wb && wb.data && wb.data.requests) || []).filter(q => q.status === 'Open');
+// 12/7 (Daniel): the Requests list holds only requests still in progress (waiting, or acknowledged and not fulfilled or
+// released yet). Done ones move into the Log, in time order; a fulfilled band request is shown on its Issued entry.
+const wbReqActive = q => q.status === 'Open' || q.status === 'Acknowledged';
 function wbReqHtml(d) {
-  const list = d.requests || [];
+  const list = (d.requests || []).filter(wbReqActive);
   if (!list.length) return '';
-  return '<div class="wb-h">Requests<small>' + (wbReqOpen().length ? wbReqOpen().length + ' waiting' : 'All acknowledged') + '</small></div><div class="wb-log">' +
-    // 12/6 (Daniel): waiting = amber, acknowledged = blue, fulfilled = green.
-    list.map(q => q.kind === 'upgrade' ? wbUpgRow(q) : '<button class="wb-row wb-req' + (q.status === 'Open' ? ' open' : q.status === 'Fulfilled' ? ' done' : ' ack') + '" data-req="' + q.n + '" style="--fc:' + (q.status === 'Open' ? '#b45309' : q.status === 'Fulfilled' ? '#16a34a' : '#2563eb') + '"><i></i><div><b>' +
+  const ack = list.length - wbReqOpen().length;
+  return '<div class="wb-h">Requests<small>' + [wbReqOpen().length ? wbReqOpen().length + ' waiting' : '', ack ? ack + ' acknowledged, not done yet' : ''].filter(Boolean).join(' · ') + '</small></div><div class="wb-log">' +
+    list.map(wbReqRow).join('') + '</div>';
+}
+/** One request row. 12/6 (Daniel): waiting = amber, acknowledged = blue, fulfilled = green. */
+function wbReqRow(q) {
+  return q.kind === 'upgrade' ? wbUpgRow(q) : '<button class="wb-row wb-req' + (q.status === 'Open' ? ' open' : q.status === 'Fulfilled' ? ' done' : ' ack') + '" data-req="' + q.n + '" style="--fc:' + (q.status === 'Open' ? '#b45309' : q.status === 'Fulfilled' ? '#16a34a' : '#2563eb') + '"><i></i><div><b>' +
       esc(q.area) + ' needs ' + wbFmt(q.qty) + '</b><span>' + esc('Asked ' + fmtT(q.at) + ' by ' + q.by + (q.note ? ' · ' + q.note : '')) + '</span>' +
       '<span class="st">' + (q.status === 'Open' ? 'Waiting for Daniel, Aria or Gabriel' : q.status === 'Fulfilled' ? esc('Fulfilled by ' + q.fulBy + ' at ' + fmtT(q.fulAt) + (q.fulQty && q.fulQty !== q.qty ? ' · ' + wbFmt(q.fulQty) + ' given' : '')) : esc('Acknowledged by ' + q.ackBy + ' at ' + fmtT(q.ackAt))) + '</span></div>' +
-      '<em>' + (q.status === 'Open' ? (notifyOn() ? 'Ack' : '…') : I.check) + '</em></button>').join('') + '</div>';
+      '<em>' + (q.status === 'Open' ? (notifyOn() ? 'Ack' : '…') : I.check) + '</em></button>';
 }
 /* ---- VIP upgrade cap requests (v82, 12/4, Daniel) ----
  * Anyone signed in (staff too) taps "VIP upgrades selling out?" and sends how many allotments are left and a note
