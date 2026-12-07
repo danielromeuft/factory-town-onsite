@@ -607,7 +607,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '97';
+const APP_VERSION = '98';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -2361,8 +2361,6 @@ function openSettings(from) {
       ios.row('Schedule tab', { val: set.scheduleTabOverride || 'Auto', sel: ios.sel('sSched', [['', 'Auto']].concat((set.scheduleTabs || []).map(t => [t, t])), set.scheduleTabOverride || '') }) +
       ios.row('Breaks per shift', { val: mb || 'Auto (' + st.maxBreaks + ')', sel: ios.sel('sMb', [['', 'Auto'], ['1', '1 break'], ['2', '2 breaks']], mb) }) +
       ios.row('Refresh Partners', { id: 'sPartners', cls: 'blue' }) +
-      ios.row('Schedule (test)', { tog: 'sSchedTest', on: !!set.schedTest, sub: 'Schedule tab next to Staff Placements on every device, synced with the Master Timesheet' }) +
-      ios.row('Remove Schedule test', { id: 'sSchedRevert', cls: 'red', sub: 'Puts back every schedule cell the app changed and turns the tab off' }) +
       ios.row('Sync with Timesheet', { id: 'sSync', cls: 'blue' }) +
       (set.signOutBtn !== false ? ios.row('Send Sign Out Sheet', { id: 'sSignOut', cls: 'blue' }) : '') +
       (lastDay && !st.closedOut ? ios.row('Close Out ' + ((st.event || {}).name || 'Show'), { id: 'sClose', cls: 'blue' }) : ''),
@@ -2467,17 +2465,7 @@ function openSettings(from) {
     on('sScanners', () => ask('Return all scanners to base?', 'Use this at the start or end of the night.', 'Return', 'dark', () => socRun('api_scannersToBase', 'Returning scanners…', undefined, 'sScanners')));
     on('sFlash', () => ask('Return all flashlights to base?', 'Use this at the start or end of the night.', 'Return', 'dark', () => socRun('api_flashlightsToBase', 'Returning flashlights…', undefined, 'sFlash')));
     on('sRename', () => { T.y = $('#setSheet').scrollTop; openRename(draw, T); });
-    // v86 (Daniel 12/6, server BUILD 74): Schedule tab test switch, and the way back out of it.
-    on('sSchedTest', () => {
-      const was = !!((T.soc && T.soc.settings) || {}).schedTest;
-      if (test) return toast('Test mode: the live show was not changed. The sample night has the Schedule tab on.');
-      ask(was ? 'Turn off the Schedule tab?' : 'Turn on the Schedule tab?',
-        was ? 'The tab goes away on every device. Changes already made stay on the Master Timesheet; Remove Schedule test puts them back.'
-          : 'Adds a Schedule tab next to Staff Placements on every device. Changes go to tonight\'s grid on the Master Timesheet one cell at a time, and every change is logged. Remove Schedule test puts every changed cell back.',
-        was ? 'Turn off' : 'Turn on', 'dark', () => socRun('api_saveSettings', '', { schedTest: !was }));
-    });
-    on('sSchedRevert', () => ask('Remove the Schedule test?', 'Every schedule cell the app changed goes back to what it was (a cell someone changed again since is left alone), Break now timers are cleared, and the Schedule tab goes away on every device.', 'Remove', 'red',
-      () => socRun('api_schedRevert', 'Putting the schedule back…', undefined, 'sSchedRevert')));
+    // v98 (Daniel 12/7): the Schedule tab is out of beta, always on. The test switch and Remove Schedule test are gone.
     on('sClear', () => ask('Clear all placements?', 'Every team goes back to Available.', 'Clear', 'red', () => socRun('api_clearPlacements', 'Clearing placements…', undefined, 'sClear')));
     onChange('sMb', v => socRun('api_saveSettings', '', { maxBreaks: v }));
     onChange('sSched', v => { const p = socRun('api_saveSettings', '', { scheduleTab: v }); if (p) p.then(() => socRun('api_refreshSchedule', '')); });

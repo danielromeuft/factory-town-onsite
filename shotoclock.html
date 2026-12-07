@@ -94,6 +94,20 @@ nav button.hidden{display:none}
 .kit-flash .rn{color:#b45309}
 .kit-flash .rx{border-color:#fde68a;color:#b45309}
 .kit-flash .rpool.hot{border-color:#d97706;background:#fffbeb}
+/* My Schedule (staff, 12/7) */
+.mywrap{display:flex;flex-direction:column;gap:12px;padding-bottom:16px}
+.mycard{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;max-width:640px;width:100%;margin:0 auto}
+.myh{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:2px solid var(--line)}
+.myh .tb{flex:none;min-width:36px;height:36px;border-radius:18px;display:inline-flex;align-items:center;justify-content:center;background:#2563eb;color:#fff;font-weight:900;font-size:16px;padding:0 8px}
+.myhn{min-width:0;flex:1}.myteam{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.mypp{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px}.myp{display:inline-flex;align-items:center;gap:6px;font-size:16px;min-width:0}
+.myp .sav{width:28px;height:28px;border-radius:14px;object-fit:cover;flex:none;display:inline-flex;align-items:center;justify-content:center;background:#e2e8f0;font-size:11px;font-weight:800}
+.myl{display:flex;flex-direction:column}
+.myr{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;padding:4px 14px;border-bottom:1px solid #f1f5f9}
+.myr.past .myt,.myr.past .mys{opacity:.45}
+.myr.now{background:#fef2f2;box-shadow:inset 4px 0 0 #dc2626}
+.myt{font-size:13px;font-weight:800;color:var(--muted);text-align:right;white-space:nowrap}.myt i{display:block;font-style:normal;color:#dc2626;font-size:10px;text-transform:uppercase}
+.mys{display:block;border-radius:10px;padding:8px 12px;font-weight:800;font-size:15px;min-height:36px}
 /* Schedule tab (12/6) */
 #schedView .shead{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
 #schedView .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -859,7 +873,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '97';
+const BUILT_VERSION = '98';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -1115,7 +1129,7 @@ function spanRows(cells, from, mode, forceFirst) {
 }
 const spanBtn = mode => `<button class="srest on" data-pact="span">${I.clock}<span>How long: <b>${SPANS.find(x => x[0] === mode)[1]}</b></span><small>tap to change</small></button>`;
 const nextSpan = mode => SPANS[(SPANS.findIndex(x => x[0] === mode) + 1) % SPANS.length][0];
-const schedOn = st => !!(st && st.settings && st.settings.schedTest);
+const schedOn = st => !!st;   // 12/7: out of beta, always on
 const secName = sec => cap(sec).replace(/\bVip\b/g, 'VIP').replace(/\bGs\b/g, 'GS');
 const isBreakCell = x => /\bbreak\b/i.test(x || '');
 const fixedCell = x => /check-?\s?in|check-?\s?out|meeting|egress/i.test(x || '');
@@ -1213,6 +1227,7 @@ function renderSched(st) {
   if (sc.off) return msg(`<div class="empty"><b>The Schedule tab is off.</b></div>`);
   if (sc.err) return msg(`<div class="empty"><b>${esc(sc.err)}</b></div>`);
   if (sdrag) return;   // never redraw under a finger that is dragging
+  if (VIEW_ONLY || sc.mine) return renderMySched(st, sc, root, msg);
   const now = Date.now(), tms = slotTimes(st, sc), all = schedCols(sc);
   const have = { all: all.length }; all.forEach(c => { have[c.dept] = (have[c.dept] || 0) + 1; });
   if (!have[S.schedDept]) S.schedDept = (SCHED_DEPTS.find(([k]) => have[k]) || ['gates'])[0];
@@ -1258,7 +1273,7 @@ function renderSched(st) {
   if (!root._grid) {
     root.innerHTML = `<div class="shead"></div><div class="swbox"></div><div class="swrap"><table class="sgrid"></table></div>
       <div class="shelp">Tap a spot to change it. Hold a spot and drag it onto another to swap them (drag to an edge to scroll). Tap a name to Send to Break, Push break or Redeploy.</div><div class="subox"></div>`;
-    root._h = null; root._grid = true; root._dept = null;
+    root._h = null; root._grid = true; root._dept = null; root._my = false;
     const w = root.querySelector('.swrap');
     w.onscroll = () => { (S.schedPos = S.schedPos || {})[root._dept] = { t: w.scrollTop, l: w.scrollLeft }; };
   }
@@ -1278,6 +1293,33 @@ function renderSched(st) {
   fitSchedHeight(wrap);
   // First open: start at the time slot happening now.
   if (nowRow > 2 && !S.schedScrolled) { S.schedScrolled = true; const r = wrap.querySelector('tr.now'); if (r && !(S.schedPos || {})[dept]) wrap.scrollTop = Math.max(0, r.offsetTop - 120); }
+}
+/* ---- My Schedule (Daniel 12/7): staff (view only) see only their own team's column, as a list, read only. The
+ * server sends staff only their column (BUILD 76, sc.mine); a lead's device in Staff Mode is filtered here. ---- */
+function mySchedCols(st, sc) {
+  const all = schedCols(sc);
+  if (sc.mine) return all;
+  const a = onsiteAuth(), me = a && a.name ? schedPerson(st, a.name) : null;
+  return me ? all.filter(c => c.names.some(n => { const p = schedPerson(st, n); return p && p.id === me.id; })) : [];
+}
+function renderMySched(st, sc, root, msg) {
+  const cols = mySchedCols(st, sc);
+  if (!cols.length) return msg(`<div class="empty"><b>You are not on tonight's schedule.</b><br>Ask your lead if that looks wrong.</div>`);
+  const now = Date.now(), tms = slotTimes(st, sc), merged = mergedRows(sc);
+  const nowRow = tms.findIndex(t => t.a != null && t.a <= now && now < t.b);
+  const fill = ri => sc.cols.map(c => c.cells[ri]).find(Boolean) || '';
+  const html = cols.map(c => {
+    const team = c.num ? 'Team ' + c.num : secName(c.sec);
+    const ppl = c.names.map(n => { const p = schedPerson(st, n); return `<span class="myp">${(p && avImg(p, 'sav', 64)) || `<span class="sav">${esc(initials(n))}</span>`}<b class="fit">${esc(n)}</b></span>`; }).join('');
+    const rows = sc.slots.map((t, ri) => {
+      const x = c.cells[ri] || (merged.has(ri) ? fill(ri) : ''), past = slotPast(tms[ri], now);
+      return `<div class="myr${past ? ' past' : ''}${ri === nowRow ? ' now' : ''}"><span class="myt">${esc(t.label.replace(/\s*[-–]\s*.*$/, ''))}${ri === nowRow ? '<i>now</i>' : ''}</span><span class="mys k-${cellKind(x)}" style="${schedColor(x)}">${esc(x || ' ')}</span></div>`;
+    }).join('');
+    return `<div class="mycard"><div class="myh"><span class="tb">${esc(badge(c.num) || '•')}</span><div class="myhn"><div class="myteam">${esc(team)}${c.sec && c.num ? ` · ${esc(secName(c.sec))}` : ''}</div><div class="mypp">${ppl}</div></div></div><div class="myl">${rows}</div></div>`;
+  }).join('');
+  setHtml(root, `<div class="mywrap" data-my="1"><div class="snote">${esc(sc.title || '')} · Your schedule tonight. Read only: your lead makes the changes.</div>${html}</div>`);
+  root._grid = false; root._my = true;
+  if (!S.myScrolled && nowRow > 2) S.myScrolled = true, setTimeout(() => { const r = root.querySelector('.myr.now'); if (r && S.view === 'sched') r.scrollIntoView({ block: 'center' }); }, 60);
 }
 /** Edits waiting for the server, by sheet row/column: drawn on top of any fresh copy of the grid until they are saved. */
 function schedReapply(sc) {
@@ -1829,7 +1871,7 @@ function renderAll() {
   if (VIEW_ONLY) S.settingsOpen = false;
   $('#gearBtn').classList.toggle('hidden', VIEW_ONLY);
   document.body.classList.toggle('viewonly', VIEW_ONLY);
-  $('#evSub').textContent = (VIEW_ONLY ? 'View only · ' : '') + (S.settingsOpen ? 'Settings' : S.view === 'time' ? 'Time Tracking' : S.view === 'radio' ? 'Assets · Radios' : S.view === 'scanner' ? 'Assets · Scanners' : S.view === 'flashlight' ? 'Assets · Flashlights' : S.view === 'sched' ? 'Schedule' : 'Staff Placements') + (today ? ' · ' + today.label : '');
+  $('#evSub').textContent = (VIEW_ONLY ? 'View only · ' : '') + (S.settingsOpen ? 'Settings' : S.view === 'time' ? 'Time Tracking' : S.view === 'radio' ? 'Assets · Radios' : S.view === 'scanner' ? 'Assets · Scanners' : S.view === 'flashlight' ? 'Assets · Flashlights' : S.view === 'sched' ? (VIEW_ONLY ? 'My Schedule' : 'Schedule') : 'Staff Placements') + (today ? ' · ' + today.label : '');
   $('#dayNote').textContent = st.dayBlocked || '';
   $('#dayNote').classList.toggle('hidden', !st.dayBlocked || S.settingsOpen);
   $('#gearBtn').innerHTML = S.settingsOpen ? I.back : I.gear;
@@ -1838,6 +1880,7 @@ function renderAll() {
   $('#tabPlace').className = 'place' + ((!S.settingsOpen && S.view === 'place') ? ' on' : '');
   $('#tabAssets').className = 'assets' + ((!S.settingsOpen && kitView()) ? ' on' : '');
   if (S.view === 'sched' && !schedOn(st)) { S.view = 'place'; LS.set('shotView', 'place'); }   // switched off in Settings
+  schedTabLabel();
   $('#tabSched').className = 'sched' + (schedOn(st) ? '' : ' hidden') + ((!S.settingsOpen && S.view === 'sched') ? ' on' : '');
   $('#timeView').classList.toggle('hidden', S.settingsOpen || S.view !== 'time');
   $('#placeView').classList.toggle('hidden', S.settingsOpen || S.view !== 'place');
@@ -3767,8 +3810,9 @@ $('#tabAssets').innerHTML = I.box + 'Assets';
 function goKit(key) { if (S.edit) savePartners(); S.view = KIT[key] ? key : 'radio'; S.settingsOpen = false; LS.set('shotView', S.view); LS.set('assetKit', S.view); scrollTo(0, 0); renderAll(); }
 $('#tabAssets').onclick = () => goKit(LS.get('assetKit', 'radio'));
 document.addEventListener('click', e => { const b = e.target.closest('[data-akit]'); if (b) goKit(b.dataset.akit); });
-$('#tabSched').innerHTML = I.cal + 'Schedule';
-$('#tabSched').onclick = () => { if (S.edit) savePartners(); S.view = 'sched'; S.settingsOpen = false; S.schedScrolled = !!(S.schedPos || {})[S.schedDept]; LS.set('shotView', 'sched'); scrollTo(0, 0); fetchSched(); renderAll(); };
+const schedTabLabel = () => { const h = I.cal + (VIEW_ONLY ? 'My Schedule' : 'Schedule'); if ($('#tabSched')._l !== h) { $('#tabSched').innerHTML = h; $('#tabSched')._l = h; } };
+schedTabLabel();
+$('#tabSched').onclick = () => { if (S.edit) savePartners(); S.view = 'sched'; S.settingsOpen = false; S.schedScrolled = !!(S.schedPos || {})[S.schedDept]; S.myScrolled = false; LS.set('shotView', 'sched'); scrollTo(0, 0); fetchSched(); renderAll(); };
 $('#tabTime').onclick = () => { if (S.edit) savePartners(); S.view = 'time'; S.settingsOpen = false; LS.set('shotView', 'time'); scrollTo(0, 0); renderAll(); };
 $('#tabPlace').onclick = () => { if (S.edit) savePartners(); S.view = 'place'; S.settingsOpen = false; LS.set('shotView', 'place'); scrollTo(0, 0); renderAll(); };
 // 11/16 (v53): inside OnSite the gear opens OnSite's Settings, the one Settings for both apps (./?settings=shot).
