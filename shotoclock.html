@@ -118,13 +118,18 @@ nav button.hidden{display:none}
 .sgrid th.tcol.tr{left:auto;right:0;text-align:left;padding:0 4px 0 6px;border-left:1px solid var(--line)}
 .sgrid tbody th.tcol i{display:block;font-style:normal;color:#dc2626;font-size:10px;text-transform:uppercase}
 .sgrid .sx{border-left:3px solid #94a3b8}
-.sgrid th.team{min-width:100px;max-width:160px;vertical-align:bottom;padding:4px 3px}
-.sgrid .thd{display:flex;align-items:center;gap:4px;margin-bottom:2px;min-height:24px}
+.sgrid th.team{min-width:124px;max-width:170px;vertical-align:bottom;padding:4px 3px}
+.sgrid .thd{display:flex;align-items:center;justify-content:center;margin-bottom:3px}
 .sgrid .tb{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;border-radius:999px;background:#334155;color:#fff;font-size:11px;font-weight:900;padding:0 5px;flex:none}
 .sgrid .savh{display:inline-flex;flex:none;border-radius:50%;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .sgrid .savh.holding{box-shadow:0 0 0 3px #c7d2fe}
 .sgrid .sav{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;width:24px;height:24px;border-radius:50%;object-fit:cover;background:#e4e4e7;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:#52525b;overflow:hidden;-webkit-user-drag:none}
-.sgrid .tn{display:block;width:100%;text-align:left;font-size:13px;font-weight:800;padding:3px 5px;border-radius:8px;background:#f8fafc;margin-top:2px;white-space:nowrap;overflow:hidden}
+.sgrid .tn{display:flex;align-items:center;gap:6px;width:100%;text-align:left;font-size:15px;font-weight:800;padding:3px 7px 3px 3px;min-height:36px;border-radius:999px;background:#f1f5f9;border:1.5px solid #e2e8f0;margin-top:3px}
+.sgrid .tnn{flex:1;min-width:0;white-space:nowrap;overflow:hidden}
+.sgrid .tn .sav{width:28px;height:28px;font-size:10px}
+.sgrid .trd{flex:none;display:inline-flex;color:var(--purple)}.sgrid .trd svg{width:17px;height:17px}
+.sgrid tr.mrow td{padding:2px}
+.sc.smerge{min-height:32px;font-size:13px;letter-spacing:.04em;cursor:default}
 .sgrid .tn:active{background:#e0e7ff}
 .sgrid tr.past td,.sgrid tr.past th.tcol{opacity:.38}
 .sgrid tr.now th.tcol{color:#dc2626}
@@ -853,7 +858,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '91';
+const BUILT_VERSION = '92';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -937,7 +942,8 @@ const Mock = (() => {
     const starts = [510, 540]; for (let m = 600; m <= 1050; m += 30) starts.push(m); starts.push(1080, 1110);
     const slots = starts.map((m, i) => ({ r: 10 + i, label: lab(m) + ' - ' + lab(m + (i === 1 ? 60 : 30)), start: m }));
     const cols = [], add = (sec, dept, num, all, pos, brk) => {
-      const cells = slots.map((t, i) => i === 0 ? 'Check-in' : i === 1 ? 'Meeting' : i === slots.length - 2 ? 'Egress' : i === slots.length - 1 ? 'Check-out' : pos);
+      const first = !cols.length;   // Egress and Check-out are merged across on the sheet: only the first column holds the word
+      const cells = slots.map((t, i) => i === 0 ? 'Check-in' : i === 1 ? 'Meeting' : i === slots.length - 2 ? (first ? 'Egress' : '') : i === slots.length - 1 ? (first ? 'Check-out' : '') : pos);
       (brk || []).forEach(([i, b]) => { cells[i] = b; });
       cols.push({ c: 3 + cols.length, num, all, names: all, label: all.join(' & '), sec: cols.length % 2 ? num : sec, dept: 'other', cells });
     };
@@ -1079,12 +1085,26 @@ function schedSec(c) {
   return { sec: secName(sec), dept };
 }
 const schedCols = sc => sc.cols.map((c, ci) => Object.assign({ ci }, c, schedSec(c)));
+/** Rows merged across the whole grid on the sheet (Egress, Check-out, 12/6): the first column holds the word, every
+ *  other cell is blank. Shown as one bar across, and never written to (the blank cells are inside the merge). */
+const mergedMemo = new WeakMap();
+function mergedRows(sc) {
+  if (!sc || !sc.cols) return new Set();
+  if (mergedMemo.has(sc)) return mergedMemo.get(sc);
+  const out = new Set();
+  sc.slots.forEach((t, i) => {
+    const vals = [...new Set(sc.cols.map(c => String(c.cells[i] || '').trim()).filter(Boolean))];
+    if (vals.length === 1 && /^(egress|check-?\s?out)$/i.test(vals[0])) out.add(i);
+  });
+  mergedMemo.set(sc, out);
+  return out;
+}
 /** How long a change lasts (12/6): tap to cycle. Rows it covers, from row `from` on; breaks, Egress and Check-out stay. */
 const SPANS = [['one', '30 min'], ['next', 'Until next break'], ['rest', 'For the rest of the night']];
 function spanRows(cells, from, mode, forceFirst) {
-  const rows = []; let started = false;
+  const rows = []; let started = false, merged = mergedRows(S.sched);
   for (let j = from; j < cells.length; j++) {
-    const x = cells[j], skip = isBreakCell(x) || fixedCell(x);
+    const x = cells[j], skip = isBreakCell(x) || fixedCell(x) || merged.has(j);
     if (j === from && forceFirst) { rows.push(j); started = true; if (mode === 'one') break; continue; }
     if (skip) { if (started && mode === 'next') break; continue; }
     rows.push(j); started = true;
@@ -1155,7 +1175,7 @@ function schedWarnings(sc, tms, now, dept, all) {
       // gate on a whole-team Break in the same slot (Break (A)/(B) leaves the partner there), or nobody left on the gate.
       sc.slots.forEach((t, i) => {
         if (slotPast(tms[i], now)) return;
-        if (team.some(c => fixedCell(c.cells[i]))) return;   // Check-in, Meeting, Egress, Check-out
+        if (team.some(c => fixedCell(c.cells[i])) || mergedRows(sc).has(i)) return;   // Check-in, Meeting, Egress, Check-out
         const off = team.filter(c => /^\s*break\s*$/i.test(c.cells[i])).length;
         const at = all.filter(c => String(c.cells[i]).toLowerCase() === pos).length;
         const when = esc(t.label.split(/\s*[-–]\s*/)[0]);
@@ -1203,19 +1223,29 @@ function renderSched(st) {
   const warn = schedWarnings(sc, tms, now, dept, all).filter(w => gone.indexOf(w) < 0);
   S.schedWarnList = warn;
   const nowRow = tms.findIndex(t => t.a != null && t.a <= now && now < t.b);
-  const saving = new Set((S.schedPend || []).map(p => p.c + ':' + p.r));
+  const saving = new Set((S.schedPend || []).map(p => p.c + ':' + p.r)), merged = mergedRows(sc);
   const sx = c => c.sx && secs.length > 1 ? ' sx' : '';
+  const radioOf = {}; kitList(st, KIT.radio).forEach(r => { if (r.person) (radioOf[r.person] = radioOf[r.person] || []).push(r.name); });
   const head1 = `<tr><th class="tcol"></th>${secs.map((s, i) => `<th class="sec${i && secs.length > 1 ? ' sx' : ''}" colspan="${s.n}" style="${schedColor(s.sec)}">${esc(secName(s.sec) || ' ')}</th>`).join('')}<th class="tcol tr"></th></tr>`;
   const head2 = `<tr><th class="tcol">Time</th>${cols.map(c => {
     const names = c.names.length ? c.names : ['(no name)'];
-    // Hold a photo: the same big photo card as Time Tracking (12/6).
-    const pics = c.names.map(n => { const p = schedPerson(st, n), pic = (p && avImg(p, 'sav', 64)) || `<span class="sav">${esc(initials(n))}</span>`;
-      return p ? `<span class="savh" data-pid="${esc(p.id)}">${pic}</span>` : pic; }).join('');
-    return `<th class="team${sx(c)}"><div class="thd"><span class="tb">${esc(badge(c.num) || '•')}</span>${pics}</div>${
-      names.map((n, ni) => `<button class="tn fit" data-sp="${c.ci}:${ni}">${esc(n)}</button>`).join('')}</th>`; }).join('')}<th class="tcol tr">Time</th></tr>`;
+    // 12/6: team number on its own line on top; each name is a bigger pill with the photo beside it (hold the photo for
+    // the same big photo card as Time Tracking) and a radio icon when they have a radio out.
+    const pill = (n, ni) => {
+      const p = c.names.length ? schedPerson(st, n) : null;
+      const pic = (p && avImg(p, 'sav', 64)) || `<span class="sav">${esc(initials(n))}</span>`;
+      const rad = p && radioOf[p.id];
+      return `<button class="tn" data-sp="${c.ci}:${ni}">${p ? `<span class="savh" data-pid="${esc(p.id)}">${pic}</span>` : pic}<span class="tnn fit">${esc(n)}</span>${
+        rad ? `<span class="trd" title="${esc(rad.join(', '))}">${I.radio}</span>` : ''}</button>`;
+    };
+    return `<th class="team${sx(c)}"><div class="thd"><span class="tb">${esc(badge(c.num) || '•')}</span></div>${names.map(pill).join('')}</th>`; }).join('')}<th class="tcol tr">Time</th></tr>`;
   const rows = sc.slots.map((t, ri) => {
     const past = slotPast(tms[ri], now);
     const tc = `${esc(t.label.replace(/\s*[-–]\s*.*$/, ''))}${ri === nowRow ? '<i>now</i>' : ''}`;   // shown on both sides (12/6)
+    if (merged.has(ri)) {   // one bar across, like the merged row on the sheet
+      const x = sc.cols.map(c => c.cells[ri]).find(Boolean) || '';
+      return `<tr class="${past ? 'past' : ''} ${ri === nowRow ? 'now' : ''} mrow"><th class="tcol">${tc}</th><td colspan="${cols.length}"><div class="sc smerge" style="${schedColor(x)}"><span>${esc(x)}</span></div></td><th class="tcol tr">${tc}</th></tr>`;
+    }
     return `<tr class="${past ? 'past' : ''} ${ri === nowRow ? 'now' : ''}"><th class="tcol">${tc}</th>${cols.map(c => {
       const x = c.cells[ri], k = cellKind(x);
       const hot = (S.schedHot === c.ci + ':' + ri ? ' hot' : '') + (saving.has(c.c + ':' + sc.slots[ri].r) ? ' saving' : '');
