@@ -105,7 +105,7 @@ nav button.hidden{display:none}
 .myl{display:flex;flex-direction:column}
 .myr{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;padding:4px 14px;border-bottom:1px solid #f1f5f9}
 .myr.past .myt,.myr.past .mys{opacity:.45}
-.myr.now{background:#fef2f2;box-shadow:inset 4px 0 0 #dc2626}
+.myr.now{background:#fef2f2;box-shadow:inset 0 0 0 3px #dc2626;border-radius:10px}
 .myt{font-size:13px;font-weight:800;color:var(--muted);text-align:right;white-space:nowrap}.myt i{display:block;font-style:normal;color:#dc2626;font-size:10px;text-transform:uppercase}
 .mys{display:block;border-radius:10px;padding:8px 12px;font-weight:800;font-size:15px;min-height:36px}
 /* Schedule tab (12/6) */
@@ -149,6 +149,10 @@ nav button.hidden{display:none}
 .sgrid tr.past th.tcol{color:#cbd5e1}
 .sgrid tr.now th.tcol{color:#dc2626}
 .sgrid tr.now td{background:#fef2f2}
+/* The slot going on now: a red box around the whole row (Daniel 12/7), so it is easy to find on a wide grid */
+.sgrid tr.now>*{box-shadow:inset 0 3px 0 #dc2626,inset 0 -3px 0 #dc2626}
+.sgrid tr.now>th.tcol:first-child{box-shadow:inset 3px 0 0 #dc2626,inset 0 3px 0 #dc2626,inset 0 -3px 0 #dc2626;background:#fef2f2}
+.sgrid tr.now>th.tcol.tr{box-shadow:inset -3px 0 0 #dc2626,inset 0 3px 0 #dc2626,inset 0 -3px 0 #dc2626;background:#fef2f2}
 .sc{display:flex;align-items:center;justify-content:center;width:100%;min-height:32px;border-radius:9px;font-size:12px;font-weight:800;padding:2px 5px;border:2px solid transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .sc span{white-space:nowrap;overflow:hidden}
 .sc{position:relative}
@@ -521,6 +525,8 @@ body.nosel,body.nosel *{-webkit-user-select:none!important;user-select:none!impo
 .chip .bk.late{color:var(--red)}
 /* clocked out or hidden (12/3): greyed at the very bottom of Available, after on break, can't be placed */
 .chip.grey.out{opacity:.75}
+/* on break and coming back to the same spot (Daniel 12/7): greyed in that spot, so the spot shows someone is coming */
+.zone .chip.grey.ret{opacity:.8}
 .chip .bk.gone{color:#71717a;font-weight:800}
 /* clocked out / hidden are folded into one small toggle at the end of Available (Daniel 12/3) */
 .outtog{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;border:1.5px dashed #d4d4d8;background:#fafafa;color:#71717a;font-size:15px;font-weight:800;cursor:pointer;align-self:center}
@@ -883,7 +889,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '100';
+const BUILT_VERSION = '101';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -1092,7 +1098,29 @@ const Mock = (() => {
       }
       save(); return { ok:true, msg, sched: api.api_schedule(), state: clone(db) };
     },
-    api_setPartners(op) { applyOp(db, Object.assign({}, op, { type:'partners' })); (op.cols || []).forEach(w => console.log('[demo] schedule column', w.key, '->', w.names.join(' / '))); save(); return { ok:true, state: clone(db) }; },
+    api_setPartners(op) {
+      // 12/7: names and new columns on the sample schedule too (schedSplit_ in ShotOclock.gs). Sample keys are team:<num>.
+      if (!db.sched) db.sched = mockSched();
+      const g = db.sched, colOf = k => { const p = db.pairs.find(x => x.key === k); return p && g.cols.find(c => String(c.num) === String(p.num)); };
+      const ins = op.ins || [], fi = ins.map(w => colOf(w.key)), fc = (op.cols || []).map(w => colOf(w.key));
+      if (fi.some((c, i) => !c || c.all.indexOf(ins[i].n) < 0)) return { ok:false, msg:'The schedule changed. Nothing was saved.', state: clone(db) };
+      const old = fi.map(c => ({ cells: c.cells.slice(), names: c.all.slice() }));
+      (op.cols || []).forEach((w, i) => { const c = fc[i]; if (c) { c.all = w.names.slice(); c.names = w.names.slice(); c.label = w.names.join(' & '); } });
+      const done = new Set();
+      ins.map((w, i) => i).sort((x, y) => fi[y].c - fi[x].c).forEach(i => {
+        const w = ins[i], c = fi[i], o = old[i], tag = o.names.indexOf(w.n) === 1 ? 'B' : 'A';
+        if (!done.has(c)) {
+          done.add(c);
+          const rest = c.all.filter(n => !ins.some((z, j) => fi[j] === c && z.n === n));
+          if (!fc.includes(c)) { c.all = rest; c.names = rest; c.label = rest.join(' & '); }
+          if (rest.length === 1 && o.names.indexOf(rest[0]) >= 0) c.cells = soloCells(o.cells, o.names.indexOf(rest[0]) === 1 ? 'B' : 'A');
+        }
+        g.cols.forEach(x => { if (x.c > c.c) x.c++; });
+        g.cols.splice(g.cols.indexOf(c) + 1, 0, Object.assign(clone(c), { c: c.c + 1, num: '', all: [w.n], names: [w.n], label: w.n, cells: splitCells(o.cells, tag, Number(w.from), w.pos) }));
+      });
+      applyOp(db, Object.assign({}, op, { type:'partners' }));
+      save(); return { ok:true, state: clone(db) };
+    },
     api_saveSettings(s) { if ('scheduleTab' in s) db.settings.scheduleTabOverride = s.scheduleTab; if ('maxBreaks' in s) { db.settings.maxBreaksOverride = s.maxBreaks ? String(s.maxBreaks) : ''; } db.maxBreaks = Number(db.settings.maxBreaksOverride) || 1; save(); return { ok:true, state: clone(db) }; },
   };
   return { run(fn, args) { return new Promise(res => setTimeout(() => res(api[fn] ? api[fn](...args) : { ok: false, msg: 'Not available on sample data.' }), 250)); } };
@@ -1941,6 +1969,7 @@ async function flush() {
       if (res && res.ok === false) toast(res.msg || 'That punch was not saved.', true);
       S.pending.shift(); LS.set('shotPending' + SK, S.pending);
       if (res && res.state) setServer(res.state);
+      if (op.type === 'partners' && (op.ins || []).length) { S.schedAt = 0; fetchSched(); }   // 12/7: new column(s) on the schedule
     } catch (e) {
       S.online = false; syncDot();
       S.flushing = false;
@@ -2620,7 +2649,7 @@ function chipHtml(it) {
   const back = bl ? `<span class="bk ${bl.late ? 'late' : ''} ${it.gone ? 'gone' : ''}">${esc(bl.txt)}</span>` : '';
   const mv = it.mv ? ` data-mv="${it.mv.at}" data-mvto="${esc(it.mv.to)}"` : '';
   const tz = it.kind === 'team' && !it.grey && !it.gone && it.mem && it.mem.length === 2 ? ` data-drop="t:${esc(it.key)}"` : '';   // 12/4: trio target
-  return `<div class="chip ${it.kind === 'lead' ? 'lead' : ''} ${it.grey ? 'grey' : ''} ${it.gone ? 'out' : ''} ${it.mv ? 'hasmv' : ''} ${S.selKey === it.key ? 'sel' : ''}" data-chip="${esc(it.key)}"${tz}${mv}${it.grey ? ' data-grey="1"' : ''}${it.due ? ` data-due="${it.due}"` : ''}${it.grey && it.back ? ` data-back="${it.back}"` : ''}><span class="n">${it.kind === 'lead' ? 'L' : esc(badge(it.num) || '•')}</span><span class="x fit">${it.lab || esc(it.label)}</span>${back}${it.mv ? `<span class="mv">${esc(moveText(it.mv.to, it.mv.at, Date.now()))}</span>` : ''}</div>`;
+  return `<div class="chip ${it.kind === 'lead' ? 'lead' : ''} ${it.grey ? 'grey' : ''} ${it.ret ? 'ret' : ''} ${it.gone ? 'out' : ''} ${it.mv ? 'hasmv' : ''} ${S.selKey === it.key ? 'sel' : ''}" data-chip="${esc(it.key)}"${tz}${mv}${it.grey ? ' data-grey="1"' : ''}${it.due ? ` data-due="${it.due}"` : ''}${it.grey && it.back ? ` data-back="${it.back}"` : ''}><span class="n">${it.kind === 'lead' ? 'L' : esc(badge(it.num) || '•')}</span><span class="x fit">${it.lab || esc(it.label)}</span>${back}${it.mv ? `<span class="mv">${esc(moveText(it.mv.to, it.mv.at, Date.now()))}</span>` : ''}</div>`;
 }
 
 /** Countdown for someone on break: "12:34" left, "back now" once due, "late X min" at 3+ minutes over. */
@@ -2776,8 +2805,10 @@ function mapHtml(items, html) {
  * Tap Edit Partners: every bubble splits into one bubble per person and everything jiggles.
  * Drop a person on someone: they partner up. That person's old partner is booted and stays where they were, solo.
  * Drop a person on the map or Available: they go solo there (their partner stays put, solo too).
- * Tap an empty spot or Save to finish. A swap (new partner) is written to the Master Timesheet schedule;
- * a pair that was only split apart stays together on the schedule and works apart in the app.
+ * Tap an empty spot or Save to finish. A swap (new partner) is written to the Master Timesheet schedule.
+ * 12/7 (Daniel): a partner split off and sent to a spot of their own (Joshua to Roaming, Israel stays at North Gate)
+ * gets their own column on the schedule, right after the team's, at that spot from now on (ins in planPartners).
+ * Split off into Available only: same column until they are sent somewhere.
  */
 const pidOf = (col, m) => m.id || '?' + col + '|' + m.n;
 const normKey = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();   // same as norm_ in Code.gs
@@ -2812,7 +2843,7 @@ function renderEdit(st) {
   const free = units.filter(u => !u.zone);
   const leads = placeItems(st).filter(i => i.kind === 'lead' && !i.zone);
   $('#placeView').innerHTML = `
-    <div class="ebanner"><b>Editing partners.</b> Drag a person onto someone to partner them up: they take that person's schedule, and the partner they replace takes their old spot and schedule. Drop someone on a pair to make a trio. Drag a person onto the map to send them solo. Tap an empty spot or <b>Save</b> when you're done.</div>
+    <div class="ebanner"><b>Editing partners.</b> Drag a person onto someone to partner them up: they take that person's schedule, and the partner they replace takes their old spot and schedule. Drop someone on a pair to make a trio. Drag a person onto the map to send them solo: they get their own column on the schedule at that spot. Tap an empty spot or <b>Save</b> when you're done.</div>
     <div class="tray" data-drop="">
       <div class="th"><span>Available · ${free.length}</span><span>${units.length - free.length} placed</span></div>
       <div class="tb">${free.map(unitHtml).join('') + leads.map(l => `<div class="chip lead fixed"><span class="n">L</span><span class="x fit">${esc(l.label)}</span></div>`).join('') || '<span style="color:var(--muted);font-weight:600;padding:12px">Everyone is placed.</span>'}</div>
@@ -2861,7 +2892,8 @@ function editDrop(key, drop, trioOk) {
     else {
       from.pids = from.pids.filter(x => x !== pid);
       E.units.push({ uid: uid(), zone, grey: from.grey, pids: [pid], anchor: '' });
-      toast(nm(pid) + ' is working solo' + (zone ? ' at ' + zone : '') + '. ' + from.pids.map(nm).join(' & ') + ' stays put. Same column on the schedule.');
+      toast(nm(pid) + ' is working solo' + (zone ? ' at ' + zone : '') + '. ' + from.pids.map(nm).join(' & ') + ' stays put. '
+        + (zone ? 'On Save, ' + nm(pid) + ' gets their own column on the schedule at ' + zone + ' from now on.' : 'Same column on the schedule until you send them to a spot.'));
     }
   }
   E.units = E.units.filter(u => u.pids.length);
@@ -2902,7 +2934,7 @@ function makeTrio(fromKey, toKey) {
   E.units = E.units.filter(u => u.pids.length);
   const plan = planPartners(st, E);
   if (!plan) { toast('No partner changes.'); renderAll(); return; }
-  queue({ type: 'partners', remove: plan.remove, add: plan.add, cols: plan.cols });
+  queue({ type: 'partners', remove: plan.remove, add: plan.add, cols: plan.cols, ins: plan.ins });
   toast(to.pids.map(p => E.names[p]).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' are a trio. Updating the schedule on the Master Timesheet.');
   renderAll();
 }
@@ -2948,34 +2980,67 @@ function planPartners(st, E) {
     put(a && cols[a] && room(a) ? a : Object.keys(cols).find(c => !claimed[c] && room(c)) || Object.keys(cols).find(room) || home[p].col, p);
   });
 
-  const after = sigOf(us), remove = [], add = [], colsW = [];
+  const after = sigOf(us), remove = [], add = [], colsW = [], ins = [];
   teams.forEach(t => {
-    const oldP = (t.members || []).map(m => pidOf(t.key, m)), newP = cols[t.key].filter(Boolean);
-    if (oldP.join('\n') === newP.join('\n') && newP.every(p => after[p] === E.before[p])) return;
+    const oldP = (t.members || []).map(m => pidOf(t.key, m)), newP0 = cols[t.key].filter(Boolean);
+    const primary = claimBy[t.key] != null ? claimBy[t.key] : unitOf[newP0[0]];
+    const inPrimary = p => unitOf[p] === primary || unitOf[p] == null;
+    const pz = primary != null && us[primary] ? us[primary].zone : '';
+    // 12/7 (Daniel): someone working alone at a spot of their own (not the team's) gets their own schedule column.
+    // Also picks up a partner split off before this (same column on the sheet) the next time Edit Partners is saved.
+    const own = newP0.filter(p => !inPrimary(p) && us[unitOf[p]].pids.length === 1 && us[unitOf[p]].zone && us[unitOf[p]].zone !== pz);
+    const newP = newP0.filter(p => own.indexOf(p) < 0);
+    if (!own.length && oldP.join('\n') === newP.join('\n') && newP.every(p => after[p] === E.before[p])) return;
     remove.push(t.key);
     pairs.forEach(p => { if (p.parent === t.key) remove.push(p.key); });
     const members = newP.map((p, i) => ({ n: home[p].m.n, id: home[p].m.id || '', tag: i === 0 ? 'A' : i === 1 ? 'B' : 'X' }));
     const oldNames = (t.members || []).map(m => m.n), newNames = members.map(m => m.n);
     if (oldNames.join('\n') !== newNames.join('\n')) colsW.push({ key: t.key, names: newNames });
+    own.forEach(p => {
+      const m = home[p].m, z = us[unitOf[p]].zone, w = schedSplitAt(st, z);
+      ins.push({ key: t.key, n: m.n, zone: z, pos: w.pos, from: w.from });
+      add.push({ key: 'team::' + normKey(m.n), label: m.n, kind: 'team', num: '', zone: z, members: [{ n: m.n, id: m.id || '', tag: 'A' }], breaks: {}, parent: '' });
+    });
     if (!members.length) return;
     const label = newNames.join(' & '), key = 'team:' + (t.num || '') + ':' + normKey(label);
-    const primary = claimBy[t.key] != null ? claimBy[t.key] : unitOf[newP[0]];
-    const inPrimary = p => unitOf[p] === primary || unitOf[p] == null;
-    add.push({ key, label, kind: 'team', num: t.num, zone: primary != null && us[primary] ? us[primary].zone : '', members, breaks: t.breaks || {}, parent: '' });
+    add.push({ key, label, kind: 'team', num: t.num, zone: pz, members, breaks: t.breaks || {}, parent: '' });
     newP.forEach((p, i) => {
       if (inPrimary(p)) return;
       add.push({ key: 'split:' + p, label: members[i].n, kind: 'split', num: t.num, zone: us[unitOf[p]].zone, members: [members[i]], breaks: {}, parent: key });
     });
   });
-  return remove.length ? { remove, add, cols: colsW } : null;
+  return remove.length ? { remove, add, cols: colsW, ins } : null;
+}
+/** The schedule position for a map spot (General Roaming = "Roaming"), or '' (Stage 3 is not on the schedule), and the
+ *  slot it starts at: the one going on now (the first one if the night has not started, none after it ends: -1). */
+function schedSplitAt(st, zone) {
+  const sc = S.sched;
+  if (!sc || !sc.cols || !sc.slots) return { pos: '', from: -1 };
+  const pos = ((sc.listed && sc.listed.length ? sc.listed : sc.options) || []).find(o => !isBreakCell(o) && !fixedCell(o) && zoneFor(o) === zone) || '';
+  const now = Date.now(), from = slotTimes(st, sc).findIndex(t => t.b != null && now < t.b);
+  return { pos, from };
+}
+/* A new column for someone split off (same as schedSplit_ in ShotOclock.gs; the sample data uses these).
+ * soloCells: the column of one person who had tag (A or B) in a pair: their Break (A/B) is a plain Break, the
+ * partner's is a working slot (the spot the column was at last). splitCells: that, then every working slot from
+ * `from` on at `pos`. */
+const schedWork = x => !!x && !isBreakCell(x) && !fixedCell(x);
+function soloCells(cells, tag) {
+  const near = i => { for (let j = i - 1; j >= 0; j--) if (schedWork(cells[j])) return cells[j]; for (let j = i + 1; j < cells.length; j++) if (schedWork(cells[j])) return cells[j]; return ''; };
+  return cells.map((x, i) => { const m = String(x || '').match(/\bbreak\s*\(?\s*([ab])\s*\)?\s*$/i); return !m ? x : m[1].toUpperCase() === tag ? 'Break' : near(i); });
+}
+function splitCells(cells, tag, from, pos) {
+  return soloCells(cells, tag).map((x, i) => pos && from >= 0 && i >= from && schedWork(x) ? pos : x);
 }
 function savePartners() {
   const E = S.edit; if (!E) return;
   S.edit = null; S.selKey = null;
   const plan = planPartners(V(true), E);
   if (!plan) { toast('No partner changes.'); renderAll(); return; }
-  queue({ type: 'partners', remove: plan.remove, add: plan.add, cols: plan.cols });
-  toast(plan.cols.length ? 'Partners saved. Updating the schedule on the Master Timesheet.' : 'Partners saved.');
+  queue({ type: 'partners', remove: plan.remove, add: plan.add, cols: plan.cols, ins: plan.ins });
+  const own = plan.ins.map(w => cap(w.n) + (w.pos ? ' at ' + w.pos : ' at ' + w.zone)).join(', ');
+  toast(own ? 'Partners saved. New column on the schedule: ' + own + '. Updating the Master Timesheet.'
+    : plan.cols.length ? 'Partners saved. Updating the schedule on the Master Timesheet.' : 'Partners saved.');
   renderAll();
 }
 function renderPlace(st) {
@@ -2987,8 +3052,9 @@ function renderPlace(st) {
     $('#placeView').innerHTML = `<div class="ptool"><div class="lbl"><b>${esc(today.label)}</b><br>Orientation day: no schedule or placements. Staff clock in and out on Time Tracking (no breaks). Placements come back on the first show night.</div></div>`;
     return;
   }
-  const items = placeItems(st);
+  const items = placeItems(st).map(it => { const z = it.grey && !it.gone && retSpot(st, it); return z ? Object.assign({}, it, { zone: z, ret: z }) : it; });
   const unplaced = items.filter(i => !i.zone || ALL_ZONES.indexOf(i.zone) < 0);
+  const onBreakN = items.filter(i => i.grey && !i.gone).length, placedN = items.filter(i => !i.ret && i.zone && ALL_ZONES.indexOf(i.zone) >= 0).length;
   const byNum = (a, b) => (Number(a.num) || 99) - (Number(b.num) || 99);
   const teams = unplaced.filter(i => i.kind !== 'lead' && !i.grey).sort(byNum), leads = unplaced.filter(i => i.kind === 'lead' && !i.gone);
   const resting = unplaced.filter(i => i.grey && !i.gone).sort(byNum);
@@ -2999,7 +3065,7 @@ function renderPlace(st) {
       <div class="lbl">Schedule: <b>${esc(st.event.scheduleTab || 'not loaded')}</b><br>${VIEW_ONLY ? 'View only. Leads place the teams.' : 'Drag a team onto the map, or tap a team, then tap a spot.'}</div>
     </div>
     <div class="tray" data-drop="">
-      <div class="th"><span>Available · ${unplaced.length - resting.length - gone.length}</span><span>${items.length - unplaced.length} placed${resting.length ? ' · ' + resting.length + ' on break' : ''}${gone.length ? ' · ' + gone.length + ' out' : ''}</span></div>
+      <div class="th"><span>Available · ${unplaced.length - resting.length - gone.length}</span><span>${placedN} placed${onBreakN ? ' · ' + onBreakN + ' on break' : ''}${gone.length ? ' · ' + gone.length + ' out' : ''}</span></div>
       <div class="tb">${items.length ? leads.map(chipHtml).join('') + teams.map(chipHtml).join('') + resting.map(chipHtml).join('') + outFold(gone) || '<span style="color:var(--muted);font-weight:600;padding:12px">Everyone is placed.</span>' : '<span style="color:var(--muted);font-weight:600;padding:12px">No teams yet. Go to Settings (gear, top right) and tap Refresh Placements.</span>'}</div>
     </div>
     ${mapHtml(items)}`;
@@ -3389,6 +3455,13 @@ function returnPlan(st, p, now) {
   const schedText = schedSpot(st, team, Math.max(now, slotEnd)), sched = zoneFor(schedText);
   return { prev: ALL_ZONES.indexOf(prev) >= 0 ? prev : '', sched, schedText };
 }
+/** On break and set to come back to the spot they left (the schedule after the break says the same spot, or nothing on
+ *  the map): that spot, so the board shows them greyed there (Daniel 12/7). Going somewhere else after: '' (Available). */
+function retSpot(st, it) {
+  const m = (it.mem || []).find(x => x.id); const p = m && st.people.find(q => q.id === m.id);
+  const pl = p && returnPlan(st, p, Date.now());
+  return pl && pl.prev && (!pl.sched || pl.sched === pl.prev) ? pl.prev : '';
+}
 /** Where they are supposed to be: the schedule's spot after this break when it is on the map, else the spot they left. */
 const whereMain = pl => !pl ? '' : pl.sched || pl.prev || '';
 function whereHtml(m, p) {
@@ -3458,24 +3531,33 @@ function moveFor(st, team, placedAt, now) {
     if (now > at + MOVE_KEEP_MS || now < at - RING_MS) continue;
     if (off[team.key + '@' + mins]) continue;
     if (placedAt && placedAt > at - RING_MS) continue;   // already moved on the board since the warning started
-    return { at, m: mins, to: shortSpot(to), team: team.key };
+    return { at, m: mins, to: shortSpot(to), full: to, team: team.key };
   }
   return null;
 }
 // Small bubbles on the map (phones) get the short form: "South 3:23", then "South now".
 const moveText = (to, at, now, small) => at > now ? (small ? to + ' ' : 'Moving to ' + to + ' in ') + mmss(at - now) : small ? to + ' now' : 'Move to ' + to + ' now';
+// Tap a bubble with a move coming up (Daniel 12/7): Move to <spot> (the one the schedule has them going to, placed
+// right away, no schedule question since the schedule already says so), Redeploy elsewhere (pick a spot, like a normal
+// tap), or Disregard. A spot that is not on the map (no zone) only gets Redeploy.
 function openMove(chipKey) {
   const it = placeItems(V()).find(x => x.key === chipKey);
   if (!it || !it.mv) return;
-  const mv = it.mv;
-  popOpen(`<div class="mname">${esc(it.label)}</div><div class="msub">Scheduled to move to <b>${esc(mv.to)}</b> at ${fmtT(new Date(mv.at).toISOString())}${it.zone ? ' · now at ' + esc(it.zone) : ''}</div>
+  const mv = it.mv, zone = zoneFor(mv.full || mv.to), there = zone && (it.zone || '') === zone;
+  popOpen(`<div class="mname">${esc(it.label)}</div><div class="msub">Scheduled to move to <b>${esc(mv.full || mv.to)}</b> at ${fmtT(new Date(mv.at).toISOString())}${it.zone ? ' · now at ' + esc(it.zone) : ''}</div>
+    ${zone && !there ? `<button class="big blue" data-pact="go">${I.map}Move to ${esc(zone)}</button>` : ''}
+    <button class="big ${zone && !there ? 'ghost' : 'blue'}" data-pact="place">${I.map}Redeploy elsewhere</button>
     <button class="big ghost" data-pact="off">Disregard</button>
-    <div class="psub">Removes this warning on every device. Use it when they are staying where they are, or were already called in.</div>
-    <button class="big blue" data-pact="place">${I.map}Place this team</button>`,
+    <div class="psub">Disregard removes this warning on every device. Use it when they are staying where they are, or were already called in.</div>`,
     act => {
       popClose();
+      if (act === 'go' && zone) {
+        S.selKey = null;
+        queue({ type: 'place', key: chipKey, zone });
+        renderAll(); toast(it.label + ' to ' + zone + ', as scheduled.');
+      }
       if (act === 'off') { queue({ type: 'moveoff', key: mv.team, m: mv.m }); renderAll(); }
-      if (act === 'place') { S.selKey = chipKey; renderAll(); }
+      if (act === 'place') { S.selKey = chipKey; renderAll(); toast('Now tap a spot for ' + it.label + '.'); }
     });
 }
 
