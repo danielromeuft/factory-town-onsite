@@ -118,7 +118,7 @@ nav button.hidden{display:none}
 .sgrid th.tcol.tr{left:auto;right:0;text-align:left;padding:0 4px 0 6px;border-left:1px solid var(--line)}
 .sgrid tbody th.tcol i{display:block;font-style:normal;color:#dc2626;font-size:10px;text-transform:uppercase}
 .sgrid .sx{border-left:3px solid #94a3b8}
-.sgrid th.team{min-width:124px;max-width:170px;vertical-align:bottom;padding:4px 3px}
+.sgrid th.team{min-width:124px;max-width:170px;vertical-align:top;padding:4px 3px}
 .sgrid .thd{display:flex;align-items:center;justify-content:center;margin-bottom:3px}
 .sgrid .tb{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;border-radius:999px;background:#334155;color:#fff;font-size:11px;font-weight:900;padding:0 5px;flex:none}
 .sgrid .savh{display:inline-flex;flex:none;border-radius:50%;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
@@ -131,7 +131,8 @@ nav button.hidden{display:none}
 .sgrid tr.mrow td{padding:2px}
 .sc.smerge{min-height:32px;font-size:13px;letter-spacing:.04em;cursor:default}
 .sgrid .tn:active{background:#e0e7ff}
-.sgrid tr.past td,.sgrid tr.past th.tcol{opacity:.38}
+.sgrid tr.past td{opacity:.38}
+.sgrid tr.past th.tcol{color:#cbd5e1}
 .sgrid tr.now th.tcol{color:#dc2626}
 .sgrid tr.now td{background:#fef2f2}
 .sc{display:flex;align-items:center;justify-content:center;width:100%;min-height:32px;border-radius:9px;font-size:12px;font-weight:800;padding:2px 5px;border:2px solid transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -858,7 +859,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '93';
+const BUILT_VERSION = '94';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
