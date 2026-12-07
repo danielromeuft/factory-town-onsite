@@ -367,6 +367,8 @@ button.wb-area{width:100%;font:inherit;color:inherit;cursor:pointer} button.wb-a
 .wb-area.wait{border-color:#b45309;border-style:dashed} .wb-area.wait .ask{background:#b45309;color:#fff}
 .wb-req .st{color:var(--fc);font-weight:800} .wb-req em{font-size:20px} .wb-req em svg{width:26px;height:26px}
 .wb-req.open{border-color:#b45309;background:#fffbeb}
+.wb-req.ack{border-color:#93c5fd;background:#eff6ff}
+.wb-req.done{border-color:#86efac;background:#f0fdf4}
 .wb-rq{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 10px}
 .wb-rq button{min-height:64px;border-radius:18px;border:2px solid var(--line);background:var(--soft);font-size:22px;font-weight:900}
 .wb-rq button.on{background:#b45309;border-color:#b45309;color:#fff}
@@ -604,7 +606,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '92';
+const APP_VERSION = '93';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -3294,7 +3296,8 @@ function wbReqHtml(d) {
   const list = d.requests || [];
   if (!list.length) return '';
   return '<div class="wb-h">Requests<small>' + (wbReqOpen().length ? wbReqOpen().length + ' waiting' : 'All acknowledged') + '</small></div><div class="wb-log">' +
-    list.map(q => q.kind === 'upgrade' ? wbUpgRow(q) : '<button class="wb-row wb-req' + (q.status === 'Open' ? ' open' : '') + '" data-req="' + q.n + '" style="--fc:' + (q.status === 'Open' ? '#b45309' : '#16a34a') + '"><i></i><div><b>' +
+    // 12/6 (Daniel): waiting = amber, acknowledged = blue, fulfilled = green.
+    list.map(q => q.kind === 'upgrade' ? wbUpgRow(q) : '<button class="wb-row wb-req' + (q.status === 'Open' ? ' open' : q.status === 'Fulfilled' ? ' done' : ' ack') + '" data-req="' + q.n + '" style="--fc:' + (q.status === 'Open' ? '#b45309' : q.status === 'Fulfilled' ? '#16a34a' : '#2563eb') + '"><i></i><div><b>' +
       esc(q.area) + ' needs ' + wbFmt(q.qty) + '</b><span>' + esc('Asked ' + fmtT(q.at) + ' by ' + q.by + (q.note ? ' · ' + q.note : '')) + '</span>' +
       '<span class="st">' + (q.status === 'Open' ? 'Waiting for Daniel, Aria or Gabriel' : q.status === 'Fulfilled' ? esc('Fulfilled by ' + q.fulBy + ' at ' + fmtT(q.fulAt) + (q.fulQty && q.fulQty !== q.qty ? ' · ' + wbFmt(q.fulQty) + ' given' : '')) : esc('Acknowledged by ' + q.ackBy + ' at ' + fmtT(q.ackAt))) + '</span></div>' +
       '<em>' + (q.status === 'Open' ? (notifyOn() ? 'Ack' : '…') : I.check) + '</em></button>').join('') + '</div>';
