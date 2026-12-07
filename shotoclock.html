@@ -159,6 +159,9 @@ nav button.hidden{display:none}
 .sgrid th.team.gapr{box-shadow:inset -5px 0 0 #16a34a}
 .sgrid .tn.hot{border-color:#4338ca;box-shadow:0 0 0 3px #c7d2fe}.sgrid .tn.lift{opacity:.35}
 #schedView.pbusy thead .tn{animation:spulse 1s ease-in-out infinite}
+/* 12/7: holding and dragging a name never selects text (the pills, the header, or anything the finger passes over) */
+.sgrid thead,.sgrid .tn,.sgrid .tnn,.sgrid .thd,.sgrid th.tcol{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.nosel,body.nosel *{-webkit-user-select:none!important;user-select:none!important}
 .nghost{position:fixed;z-index:200;pointer-events:none;transform:translate(-50%,-70%) scale(1.06);background:#fff;border:2px solid #4338ca;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px;box-shadow:0 12px 30px rgba(0,0,0,.25);white-space:nowrap;text-align:center}
 .nghost i{display:block;font-style:normal;font-size:11px;color:#4338ca;font-weight:800}
 .sc.k-gate{background:#dbeafe;color:#1e3a8a}.sc.k-brk{background:#e6e6e6;color:#3d3d3d}.sc.k-dir{background:#b7e1cd;color:#0b5e3a}
@@ -880,7 +883,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '99';
+const BUILT_VERSION = '100';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -1470,6 +1473,13 @@ function openSchedPerson(ci, ni) {
 // Hold a spot, drag it onto another spot: they swap. Near an edge of the grid it scrolls by itself (12/6), up and
 // left too, so a break can be dragged to a time that is off screen.
 let sdrag = null;
+/** While a finger or mouse is held for a drag (12/7): no text gets selected anywhere, and anything already selected clears. */
+let noSelOn = false;
+function noSel(on) {
+  noSelOn = on; document.body.classList.toggle('nosel', on);
+  if (on) { try { const sel = getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges(); } catch (e) {} }
+}
+document.addEventListener('selectstart', e => { if (noSelOn || sdrag || (typeof drag !== 'undefined' && drag)) e.preventDefault(); });
 document.addEventListener('pointerdown', e => {
   if (S.view !== 'sched' || S.settingsOpen || S.modal || S.pop || VIEW_ONLY) return;
   const b = e.target.closest('#schedView .sc[data-sc]'); if (!b) return;
@@ -1479,6 +1489,7 @@ document.addEventListener('pointerdown', e => {
   const x0 = e.clientX, y0 = e.clientY;
   let lx = x0, ly = y0, raf = 0;
   const wrap = $('#schedView .swrap');
+  noSel(true);
   const hover = () => {
     const over = document.elementFromPoint(lx, ly), t = over && over.closest('#schedView .sc[data-sc]');
     const tp = t && slotPast(slotTimes(V(), S.sched)[Number(t.dataset.sc.split(':')[1])], Date.now());
@@ -1545,7 +1556,7 @@ document.addEventListener('pointerdown', e => {
     clearTimeout(pend.t); clearInterval(raf);
     if (sdrag && sdrag.ghost) sdrag.ghost.remove();
     if (sdrag) document.querySelectorAll('#schedView .sc.hot,#schedView .sc.lift').forEach(x => x.classList.remove('hot', 'lift'));
-    sdrag = null;
+    sdrag = null; noSel(false);
     removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', stop);
     removeEventListener('touchmove', block);
   }
@@ -1564,6 +1575,7 @@ document.addEventListener('pointerdown', e => {
   const sc0 = S.sched; if (!sc0 || !sc0.cols[ci] || !sc0.cols[ci].names[ni]) return;
   const x0 = e.clientX, y0 = e.clientY, wrap = $('#schedView .swrap');
   let lx = x0, ly = y0, iv = 0, tgt = null;
+  noSel(true);
   const clear = () => document.querySelectorAll('#schedView .hot,#schedView .gapr').forEach(x => x.classList.remove('hot', 'gapr'));
   const label = k => k.num ? 'Team ' + k.num : (k.names.join(' & ') || secName(k.sec));
   const find = () => {
@@ -1639,7 +1651,7 @@ document.addEventListener('pointerdown', e => {
     clearTimeout(pend); clearInterval(iv);
     if (sdrag && sdrag.ghost) sdrag.ghost.remove();
     clear(); p.classList.remove('lift');
-    sdrag = null;
+    sdrag = null; noSel(false);
     removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', stop);
     removeEventListener('touchmove', block);
   }
