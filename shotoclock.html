@@ -131,11 +131,14 @@ nav button.hidden{display:none}
 .sgrid tr.now td{background:#fef2f2}
 .sc{display:flex;align-items:center;justify-content:center;width:100%;min-height:32px;border-radius:9px;font-size:12px;font-weight:800;padding:2px 5px;border:2px solid transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .sc span{white-space:nowrap;overflow:hidden}
+.sc{position:relative}
+.sc.saving::after{content:'';position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#4338ca;animation:spulse 1s ease-in-out infinite}
+@keyframes spulse{50%{opacity:.2}}
 .sc.k-gate{background:#dbeafe;color:#1e3a8a}.sc.k-brk{background:#e6e6e6;color:#3d3d3d}.sc.k-dir{background:#b7e1cd;color:#0b5e3a}
 .sc.k-roam{background:#e6cff2;color:#5a3286}.sc.k-oasis{background:#d9f2e6;color:#0b5e3a}.sc.k-gs{background:#c6dbe1;color:#215a6c}
 .sc.k-fix{background:#d9d9d9;color:#000}.sc.k-other{background:#f5f5f4;color:#44403c}.sc.k-empty{background:#fff;border:2px dashed #e2e8f0;color:#94a3b8}
 .sc.hot{border-color:#4338ca!important;box-shadow:0 0 0 3px #c7d2fe}.sc.lift{opacity:.35}.sc.cur{border-color:var(--ink)!important}
-.sghost{position:fixed;z-index:200;pointer-events:none;transform:translate(-50%,-60%) scale(1.08);min-width:110px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.sghost{position:fixed;z-index:200;pointer-events:none;transform:translate(-50%,-60%) scale(1.08);width:auto!important;min-width:0;max-width:170px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
 .swarn .swl{display:flex;align-items:flex-start;gap:10px}
 .swarn .swl span{flex:1}
 .swarn .swx{flex:none;width:30px;height:30px;border-radius:50%;background:#fed7aa;color:#9a3412;font-weight:900;font-size:16px;line-height:30px;text-align:center}
@@ -850,7 +853,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '90';
+const BUILT_VERSION = '91';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -1051,7 +1054,7 @@ const Mock = (() => {
  * - Past time slots are greyed out and locked. Undo for 20 seconds after every change.
  */
 // Tabs (Daniel 12/6): Gates, then Spec Ops, then GS Container and Oasis together.
-const SCHED_DEPTS = [['gates', 'Gates'], ['spec', 'Spec Ops'], ['gso', 'GS & Oasis']];
+const SCHED_DEPTS = [['gates', 'Gates'], ['spec', 'Spec Ops'], ['gso', 'GS & Oasis'], ['all', 'Full Schedule']];   // Full Schedule (12/6): every team on one grid
 // Colors copied from the Master Timesheet grid (12/6), so a spot looks the same here as on the sheet.
 const SCHED_COLORS = [
   [/^south gate$/i, '#bfe1f6', '#0a53a8'], [/^vip gate$/i, '#ffe5a0', '#473821'], [/^north gate$/i, '#ffc8aa', '#753800'],
@@ -1125,7 +1128,7 @@ async function fetchSched() {
   try {
     const r = await call('api_schedule');
     if (r && r.on === false) S.sched = { off: true };
-    else if (r && r.ok) S.sched = r;
+    else if (r && r.ok) S.sched = schedReapply(r);
     else S.sched = { err: (r && r.msg) || 'Could not load the schedule.' };
     S.schedAt = Date.now(); S.online = true;
   } catch (e) { S.online = false; if (!S.sched) S.sched = { err: 'No connection. The schedule loads when you are back online.' }; }
@@ -1142,11 +1145,12 @@ function schedPerson(st, name) {
 }
 function schedWarnings(sc, tms, now, dept, all) {
   const out = [];
-  const cols = all.filter(c => c.dept === dept);
-  if (dept === 'gates') {
-    const secs = [...new Set(cols.map(c => c.sec))];
+  const cols = dept === 'all' ? all : all.filter(c => c.dept === dept);
+  if (dept === 'gates' || dept === 'all') {
+    const gcols = all.filter(c => c.dept === 'gates');
+    const secs = [...new Set(gcols.map(c => c.sec))];
     secs.forEach(sec => {
-      const pos = cap(sec).toLowerCase(), team = cols.filter(c => c.sec === sec);
+      const pos = cap(sec).toLowerCase(), team = gcols.filter(c => c.sec === sec);
       // Low coverage (Daniel 12/6): one team at a time on break is normal rotation. Flag two or more teams of the same
       // gate on a whole-team Break in the same slot (Break (A)/(B) leaves the partner there), or nobody left on the gate.
       sc.slots.forEach((t, i) => {
@@ -1189,16 +1193,17 @@ function renderSched(st) {
   if (sc.err) return msg(`<div class="empty"><b>${esc(sc.err)}</b></div>`);
   if (sdrag) return;   // never redraw under a finger that is dragging
   const now = Date.now(), tms = slotTimes(st, sc), all = schedCols(sc);
-  const have = {}; all.forEach(c => { have[c.dept] = (have[c.dept] || 0) + 1; });
+  const have = { all: all.length }; all.forEach(c => { have[c.dept] = (have[c.dept] || 0) + 1; });
   if (!have[S.schedDept]) S.schedDept = (SCHED_DEPTS.find(([k]) => have[k]) || ['gates'])[0];
   const dept = S.schedDept;
   const chips = SCHED_DEPTS.filter(([k]) => have[k]).map(([k, l]) => `<button class="fchip ${dept === k ? 'on' : ''}" data-sdept="${k}">${l}<b>${have[k]}</b></button>`).join('');
-  const cols = all.filter(c => c.dept === dept);
+  const cols = dept === 'all' ? all.slice().sort((a, b) => SCHED_DEPTS.findIndex(d => d[0] === a.dept) - SCHED_DEPTS.findIndex(d => d[0] === b.dept) || a.ci - b.ci) : all.filter(c => c.dept === dept);
   const secs = []; cols.forEach(c => { const l = secs[secs.length - 1]; if (l && l.sec === c.sec) l.n++; else { secs.push({ sec: c.sec, n: 1 }); c.sx = 1; } });
   const gone = schedDismissed();
   const warn = schedWarnings(sc, tms, now, dept, all).filter(w => gone.indexOf(w) < 0);
   S.schedWarnList = warn;
   const nowRow = tms.findIndex(t => t.a != null && t.a <= now && now < t.b);
+  const saving = new Set((S.schedPend || []).map(p => p.c + ':' + p.r));
   const sx = c => c.sx && secs.length > 1 ? ' sx' : '';
   const head1 = `<tr><th class="tcol"></th>${secs.map((s, i) => `<th class="sec${i && secs.length > 1 ? ' sx' : ''}" colspan="${s.n}" style="${schedColor(s.sec)}">${esc(secName(s.sec) || ' ')}</th>`).join('')}<th class="tcol tr"></th></tr>`;
   const head2 = `<tr><th class="tcol">Time</th>${cols.map(c => {
@@ -1213,7 +1218,7 @@ function renderSched(st) {
     const tc = `${esc(t.label.replace(/\s*[-–]\s*.*$/, ''))}${ri === nowRow ? '<i>now</i>' : ''}`;   // shown on both sides (12/6)
     return `<tr class="${past ? 'past' : ''} ${ri === nowRow ? 'now' : ''}"><th class="tcol">${tc}</th>${cols.map(c => {
       const x = c.cells[ri], k = cellKind(x);
-      const hot = S.schedHot === c.ci + ':' + ri ? ' hot' : '';
+      const hot = (S.schedHot === c.ci + ':' + ri ? ' hot' : '') + (saving.has(c.c + ':' + sc.slots[ri].r) ? ' saving' : '');
       return `<td class="${sx(c).trim()}"><button class="sc k-${k}${hot}" style="${schedColor(x)}" data-sc="${c.ci}:${ri}"><span class="fit">${esc(x || ' ')}</span></button></td>`;
     }).join('')}<th class="tcol tr">${tc}</th></tr>`;
   }).join('');
@@ -1231,7 +1236,6 @@ function renderSched(st) {
       <div class="snote">${esc(sc.title || '')} · Changes save to the Master Timesheet; sheet edits show here within a minute.${sc.url ? ` <a href="${esc(sc.url)}" target="_blank" rel="noopener">Open the sheet</a>` : ''}</div>`);
   setHtml(root.querySelector('.swbox'), warn.length ? `<div class="swarn">${warn.slice(0, 6).map((w, i) => `<div class="swl"><span>⚠ ${w}</span><button class="swx" data-sdis="${i}" aria-label="Dismiss">×</button></div>`).join('')}${warn.length > 6 ? `<div class="swl">and ${warn.length - 6} more</div>` : ''}<button class="swall" data-sdis="all">Dismiss all</button></div>` : '');
   setHtml(root.querySelector('.subox'), undo);
-  wrap.classList.toggle('busy', !!S.schedBusy);
   const deptChanged = root._dept !== dept;
   if (deptChanged) root._dept = dept;
   // The grid keeps its scroll spot: only the cells inside are replaced, the scrolling box stays (12/6).
@@ -1244,31 +1248,51 @@ function renderSched(st) {
   // First open: start at the time slot happening now.
   if (nowRow > 2 && !S.schedScrolled) { S.schedScrolled = true; const r = wrap.querySelector('tr.now'); if (r && !(S.schedPos || {})[dept]) wrap.scrollTop = Math.max(0, r.offsetTop - 120); }
 }
-/** Sends cell edits [{ ci, ri, to }]. Shows them at once; the server's answer (or the sheet as it is) replaces them. */
-async function schedEdit(list, why, undoable) {
+/** Edits waiting for the server, by sheet row/column: drawn on top of any fresh copy of the grid until they are saved. */
+function schedReapply(sc) {
+  if (!sc || !sc.cols) return sc;
+  (S.schedPend || []).forEach(p => {
+    const ci = sc.cols.findIndex(c => c.c === p.c), ri = sc.slots.findIndex(t => t.r === p.r);
+    if (ci >= 0 && ri >= 0) sc.cols[ci].cells[ri] = p.to;
+  });
+  return sc;
+}
+/** Sends cell edits [{ ci, ri, to }] (or { c, r, to } by sheet column/row). They show at once and the grid stays usable
+ *  (12/6: no fade); the changed spots pulse until saved. Edits go to the server one batch at a time, in order, so a
+ *  second change made while the first is saving never collides with it. The server checks every cell still says what
+ *  this screen showed. */
+function schedEdit(list, why, undoable) {
   if (VIEW_ONLY) return roNote();
   const sc = S.sched; if (!sc || !sc.cols) return;
-  const edits = list.map(e => ({ r: sc.slots[e.ri].r, c: sc.cols[e.ci].c, from: sc.cols[e.ci].cells[e.ri], to: e.to, ci: e.ci, ri: e.ri }))
-    .filter(e => e.from !== e.to);
+  const edits = list.map(e => {
+    const ci = e.ci != null ? e.ci : sc.cols.findIndex(x => x.c === e.c), ri = e.ri != null ? e.ri : sc.slots.findIndex(t => t.r === e.r);
+    return ci < 0 || ri < 0 ? null : { r: sc.slots[ri].r, c: sc.cols[ci].c, from: sc.cols[ci].cells[ri], to: e.to, ci, ri };
+  }).filter(e => e && e.from !== e.to);
   if (!edits.length) return;
   edits.forEach(e => { sc.cols[e.ci].cells[e.ri] = e.to; });
-  S.schedBusy = true; S.schedUndo = null; renderSched(V()); fitText($('#schedView .swrap'));
-  try {
-    const r = await call('api_scheduleEdit', { edits: edits.map(({ r, c, from, to }) => ({ r, c, from, to })), why: why || '', opId: uid() });
-    S.online = true;
-    if (r && r.sched) { S.sched = r.sched; S.schedAt = Date.now(); }
-    if (r && r.state) { setServer(r.state); }
-    if (r && r.ok === false) toast(r.msg || 'Not saved.', true);
-    else if (undoable !== false) {
-      S.schedUndo = { label: why || 'Schedule changed', until: Date.now() + 20000,
-        list: edits.map(e => ({ ci: e.ci, ri: e.ri, to: e.from })) };
-      setTimeout(() => { if (S.view === 'sched' && !S.modal && !S.pop && !sdrag) renderSched(V()); }, 20500);
+  const mine = edits.map(e => ({ r: e.r, c: e.c, to: e.to }));
+  S.schedPend = (S.schedPend || []).concat(mine);
+  S.schedUndo = null; S.schedBusy = true;
+  renderSched(V()); fitText($('#schedView .swrap'));
+  const run = async () => {
+    let r = null, failed = false;
+    try { r = await call('api_scheduleEdit', { edits: edits.map(({ r, c, from, to }) => ({ r, c, from, to })), why: why || '', opId: uid() }); S.online = true; }
+    catch (e) { failed = true; S.online = false; }
+    S.schedPend = (S.schedPend || []).filter(p => mine.indexOf(p) < 0);
+    if (failed) { toast('No connection. That change was not saved.', true); S.sched = null; fetchSched(); }
+    else {
+      if (r && r.sched) { S.sched = schedReapply(r.sched); S.schedAt = Date.now(); }
+      if (r && r.state) setServer(r.state);
+      if (r && r.ok === false) toast(r.msg || 'Not saved.', true);
+      else if (undoable !== false) {
+        S.schedUndo = { label: why || 'Schedule changed', until: Date.now() + 20000, list: edits.map(e => ({ c: e.c, r: e.r, to: e.from })) };
+        setTimeout(() => { if (S.view === 'sched' && !S.modal && !S.pop && !sdrag) renderSched(V()); }, 20500);
+      }
     }
-  } catch (e) {
-    S.online = false; toast('No connection. Nothing was changed.', true);
-    S.sched = null; fetchSched();
-  }
-  S.schedBusy = false; syncDot(); renderAll();
+    S.schedBusy = S.schedPend.length > 0; syncDot(); renderAll();
+  };
+  S.schedQ = (S.schedQ || Promise.resolve()).then(run, run);
+  return S.schedQ;
 }
 const slotStartTxt = t => esc(String(t.label || '').split(/\s*[-–]\s*/)[0]);
 /** Tap a spot: pick what it is. "How long" cycles with a tap (12/6): 30 min (this spot), Until next break,
@@ -1362,8 +1386,11 @@ document.addEventListener('pointerdown', e => {
     const hh = (wrap.querySelector('thead') || { offsetHeight: 0 }).offsetHeight;
     const tw = (wrap.querySelector('tbody th.tcol') || { offsetWidth: 0 }).offsetWidth;
     const rw = (wrap.querySelector('tbody th.tcol.tr') || { offsetWidth: 0 }).offsetWidth;
-    const top = Math.max(r.top, 0) + hh, bot = Math.min(r.bottom, innerHeight), left = r.left + tw, right = r.right - rw, Z = 60;
-    const sp = d => Math.min(26, Math.ceil(d / 3));
+    // Only a thin band at the very edge (or past it) scrolls, and not in the first moment of a drag (12/6: a drop near
+    // the bottom kept scrolling and landed on a later time).
+    if (Date.now() - sdrag.at < 300) return;
+    const top = Math.max(r.top, 0) + hh, bot = Math.min(r.bottom, innerHeight), left = r.left + tw, right = r.right - rw, Z = 28;
+    const sp = d => Math.min(12, Math.ceil(d / 4));
     let dy = 0, dx = 0;
     if (ly < top + Z) dy = -sp(top + Z - ly); else if (ly > bot - Z) dy = sp(ly - (bot - Z));
     if (lx < left + Z) dx = -sp(left + Z - lx); else if (lx > right - Z) dx = sp(lx - (right - Z));
@@ -1375,9 +1402,11 @@ document.addEventListener('pointerdown', e => {
     if (wrap.scrollTop !== t0 || wrap.scrollLeft !== l0 || dy) hover();
   };
   const pend = { t: setTimeout(() => {
-    sdrag = { key: ci + ':' + ri, ci, ri, ghost: null };
+    sdrag = { key: ci + ':' + ri, ci, ri, ghost: null, at: Date.now() };
     const x = S.sched.cols[ci].cells[ri];
-    const g = document.createElement('div'); g.className = 'sghost sc k-' + cellKind(x); g.style.cssText = schedColor(x); g.textContent = x || ' ';
+    const g = document.createElement('div'); g.className = 'sghost sc k-' + cellKind(x); g.style.cssText = schedColor(x);
+    g.style.width = b.offsetWidth + 'px';   // same size as the spot under the finger (12/6: it was the screen's width)
+    g.textContent = x || ' ';
     document.body.appendChild(g); sdrag.ghost = g; g.style.left = x0 + 'px'; g.style.top = y0 + 'px';
     try { navigator.vibrate && navigator.vibrate(15); } catch (er) {}
     b.classList.add('lift');
