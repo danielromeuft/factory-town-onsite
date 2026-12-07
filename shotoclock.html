@@ -75,6 +75,15 @@ nav button.on.place{color:var(--blue);background:var(--blue-t)}
 nav button.on.radio{color:var(--purple);background:var(--purple-t)}
 nav button.on.scanner{color:var(--teal);background:var(--teal-t)}
 nav button.on.sched{color:#4338ca;background:#eef2ff}
+nav button.on.assets{color:var(--purple);background:var(--purple-t)}
+/* Assets (v87): Radios / Scanners / Flashlights pills; the number is how many are out */
+.akits{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.fchip.akit{display:inline-flex;align-items:center;gap:8px;height:50px;font-size:18px;padding:0 18px}
+.fchip.akit svg{width:20px;height:20px}
+.fchip.akit b{font-size:15px;min-width:24px;height:24px;border-radius:999px;background:var(--soft);display:inline-flex;align-items:center;justify-content:center;padding:0 7px;color:var(--ink)}
+.fchip.akit.on{color:#fff;border-color:transparent}
+.fchip.akit.on b{background:rgba(255,255,255,.25);color:#fff}
+.fchip.akit.k-radio.on{background:var(--purple)}.fchip.akit.k-scanner.on{background:var(--teal)}.fchip.akit.k-flashlight.on{background:#d97706}
 nav button.on.flashlight{color:#b45309;background:#fef3c7}
 nav button.hidden{display:none}
 /* flashlights page (12/6): same layout as radios, in amber */
@@ -713,9 +722,7 @@ body.mlock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
   <button id="tabTime" class="on"></button>
   <button id="tabPlace" class="place"></button>
   <button id="tabSched" class="sched hidden"></button>
-  <button id="tabRadio" class="radio"></button>
-  <button id="tabScanner" class="scanner"></button>
-  <button id="tabFlash" class="flashlight"></button>
+  <button id="tabAssets" class="assets"></button>
 </nav>
 
 <div id="modalRoot"></div>
@@ -726,6 +733,7 @@ body.mlock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <script>
 /* ============ icons ============ */
 const I = {
+  box:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
   flash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8v4l-2 3v11a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2V9L8 6z"/><path d="M8 6h8"/><path d="M12 12v2"/></svg>',
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="17" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8 14h3M8 17.5h7"/></svg>',
   radio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="12" height="15" rx="2"/><path d="M9 7V2"/><path d="M9 11h6"/><circle cx="12" cy="17" r="1.6"/></svg>',
@@ -828,7 +836,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '86';
+const BUILT_VERSION = '87';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -1609,16 +1617,14 @@ function renderAll() {
   if (VIEW_ONLY) S.settingsOpen = false;
   $('#gearBtn').classList.toggle('hidden', VIEW_ONLY);
   document.body.classList.toggle('viewonly', VIEW_ONLY);
-  $('#evSub').textContent = (VIEW_ONLY ? 'View only · ' : '') + (S.settingsOpen ? 'Settings' : S.view === 'time' ? 'Time Tracking' : S.view === 'radio' ? 'Radios' : S.view === 'scanner' ? 'Scanners' : S.view === 'flashlight' ? 'Flashlights' : S.view === 'sched' ? 'Schedule' : 'Staff Placements') + (today ? ' · ' + today.label : '');
+  $('#evSub').textContent = (VIEW_ONLY ? 'View only · ' : '') + (S.settingsOpen ? 'Settings' : S.view === 'time' ? 'Time Tracking' : S.view === 'radio' ? 'Assets · Radios' : S.view === 'scanner' ? 'Assets · Scanners' : S.view === 'flashlight' ? 'Assets · Flashlights' : S.view === 'sched' ? 'Schedule' : 'Staff Placements') + (today ? ' · ' + today.label : '');
   $('#dayNote').textContent = st.dayBlocked || '';
   $('#dayNote').classList.toggle('hidden', !st.dayBlocked || S.settingsOpen);
   $('#gearBtn').innerHTML = S.settingsOpen ? I.back : I.gear;
   $('#gearBtn').setAttribute('aria-label', S.settingsOpen ? 'Back' : 'Settings');
   $('#tabTime').className = (!S.settingsOpen && S.view === 'time') ? 'on' : '';
   $('#tabPlace').className = 'place' + ((!S.settingsOpen && S.view === 'place') ? ' on' : '');
-  $('#tabRadio').className = 'radio' + ((!S.settingsOpen && S.view === 'radio') ? ' on' : '');
-  $('#tabScanner').className = 'scanner' + ((!S.settingsOpen && S.view === 'scanner') ? ' on' : '');
-  $('#tabFlash').className = 'flashlight' + ((!S.settingsOpen && S.view === 'flashlight') ? ' on' : '');
+  $('#tabAssets').className = 'assets' + ((!S.settingsOpen && kitView()) ? ' on' : '');
   if (S.view === 'sched' && !schedOn(st)) { S.view = 'place'; LS.set('shotView', 'place'); }   // switched off in Settings
   $('#tabSched').className = 'sched' + (schedOn(st) ? '' : ' hidden') + ((!S.settingsOpen && S.view === 'sched') ? ' on' : '');
   $('#timeView').classList.toggle('hidden', S.settingsOpen || S.view !== 'time');
@@ -2761,7 +2767,9 @@ function renderKit(st, k) {
   const pos = keepFocus ? document.activeElement.selectionStart : 0;
   // Live updates redraw this page; keep both lists where they were scrolled instead of jumping to the top.
   const oldPool = root.querySelector('.rpool'), poolTop = oldPool ? oldPool.scrollTop : 0;
-  root.innerHTML = `
+  const pills = Object.values(KIT).map(x => { const n = kitList(st, x).filter(r => r.person).reduce((a, r) => a + radioCount(r.name), 0);
+    return `<button class="fchip akit k-${x.key} ${x.key === k.key ? 'on' : ''}" data-akit="${x.key}">${I[x.icon]}${cap(x.many)}<b>${n}</b></button>`; }).join('');
+  root.innerHTML = `<div class="akits">${pills}</div>
     <div class="ptool"><div class="lbl"><b>${out}</b> of ${total} ${k.many} out · <b>${total - out}</b> At Base<br>Drag a ${k.one} onto a person, or tap a ${k.one}, then tap a person. One person can hold several. Tap X to return it to base.</div>
       <label class="search rsearch kq">${I.search}<input id="${k.q}" type="search" placeholder="Find a name" value="${esc(S[k.q] || '')}" autocomplete="off" autocorrect="off" spellcheck="false"></label></div>
     <div class="rwrap">
@@ -3497,16 +3505,16 @@ function toast(msg, red) {
 }
 $('#tabTime').innerHTML = I.clock + 'Time Tracking';
 $('#tabPlace').innerHTML = I.map + 'Staff Placements';
-$('#tabRadio').innerHTML = I.radio + 'Radios';
-$('#tabScanner').innerHTML = I.scan + 'Scanners';
-$('#tabFlash').innerHTML = I.flash + 'Flashlights';
+$('#tabAssets').innerHTML = I.box + 'Assets';
+// v87 (Daniel 12/6): Radios, Scanners and Flashlights are one Assets tab; pills on top switch between them.
+// It opens on the one used last on this device.
+function goKit(key) { if (S.edit) savePartners(); S.view = KIT[key] ? key : 'radio'; S.settingsOpen = false; LS.set('shotView', S.view); LS.set('assetKit', S.view); scrollTo(0, 0); renderAll(); }
+$('#tabAssets').onclick = () => goKit(LS.get('assetKit', 'radio'));
+document.addEventListener('click', e => { const b = e.target.closest('[data-akit]'); if (b) goKit(b.dataset.akit); });
 $('#tabSched').innerHTML = I.cal + 'Schedule';
-$('#tabFlash').onclick = () => { if (S.edit) savePartners(); S.view = 'flashlight'; S.settingsOpen = false; LS.set('shotView', 'flashlight'); scrollTo(0, 0); renderAll(); };
 $('#tabSched').onclick = () => { if (S.edit) savePartners(); S.view = 'sched'; S.settingsOpen = false; S.schedScrolled = false; S.schedTop = null; LS.set('shotView', 'sched'); scrollTo(0, 0); fetchSched(); renderAll(); };
-$('#tabScanner').onclick = () => { if (S.edit) savePartners(); S.view = 'scanner'; S.settingsOpen = false; LS.set('shotView', 'scanner'); scrollTo(0, 0); renderAll(); };
 $('#tabTime').onclick = () => { if (S.edit) savePartners(); S.view = 'time'; S.settingsOpen = false; LS.set('shotView', 'time'); scrollTo(0, 0); renderAll(); };
 $('#tabPlace').onclick = () => { if (S.edit) savePartners(); S.view = 'place'; S.settingsOpen = false; LS.set('shotView', 'place'); scrollTo(0, 0); renderAll(); };
-$('#tabRadio').onclick = () => { if (S.edit) savePartners(); S.view = 'radio'; S.settingsOpen = false; LS.set('shotView', 'radio'); scrollTo(0, 0); renderAll(); };
 // 11/16 (v53): inside OnSite the gear opens OnSite's Settings, the one Settings for both apps (./?settings=shot).
 // Waiting punches are sent first when online; any still queued go out next time Shot O'clock opens.
 $('#bridgePill').onclick = () => { if (!S.pop && !S.modal) openBridge(); };
