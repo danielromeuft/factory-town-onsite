@@ -227,6 +227,9 @@ nav button.on{color:var(--blue);background:var(--blue-t)}
 .bigset.red{background:var(--red);color:#fff;border-color:var(--red)}
 .bigset.green{background:var(--green);color:#fff;border-color:var(--green)}
 .bigset.dark{background:var(--brand);color:#fff;border-color:var(--brand)}
+/* v85: Audit Hours choices, a bold line over a small one, left aligned */
+.bigset.aopt{flex-direction:column;align-items:flex-start;text-align:left;gap:3px;padding:14px 18px}
+.aopt small{font-size:15px;font-weight:600;color:var(--muted);line-height:1.3}.bigset.dark.aopt small{color:rgba(255,255,255,.82)}
 .sgrp{border:2px solid var(--line);border-radius:24px;padding:16px 18px 18px;margin-top:16px}
 .sgrp h3{margin:0 0 2px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .sgrp .setrow{padding:12px 2px}
@@ -596,7 +599,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '84';
+const APP_VERSION = '85';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -2270,7 +2273,7 @@ function openSettings(from) {
   const socRun = (fn, text, arg, id) => {
     if (test) return toast('Test mode: the live show was not changed.');
     if (id) busyRow(id, text);
-    return (arg === undefined ? callSoc(fn) : callSoc(fn, arg)).then(r => {
+    return (arg === undefined ? callSoc(fn) : Array.isArray(arg) ? callSoc(fn, ...arg) : callSoc(fn, arg)).then(r => {   // an array: several arguments (v85)
       if (r && r.state) T.soc = r.state;
       if (r && r.msg) toast(r.msg, r.ok === false ? 6000 : 4500); else if (r && r.ok === false) toast('Nothing changed.');
       redraw(); return r;
@@ -2284,10 +2287,10 @@ function openSettings(from) {
     const a = st.audit, c = (a && a.counts) || {};
     const checked = a ? a.total - (c.wait || 0) - (c.sent || 0) : 0;
     const from = auditRange(st);
-    const sub = !a ? 'Checks every punch ' + (from ? 'from ' + from + ' ' : 'of the night ') + 'against TCP on the base laptop' : a.running
+    const sub = !a ? 'Checks punches against TCP on the base laptop: today, since the last audit, or a final audit of the show' : a.running
       ? a.label + ': ' + checked + ' of ' + a.total + ' checked' + (a.mode === 'watch' ? ' · watch mode' : '') + ' · tap to stop'
       : a.label + ': ' + a.total + ' checked ' + fmtWhen(a.at) + (a.issues.length ? '' : ' · all good') + (from ? ' · next audit goes back to ' + from : '');
-    let out = ios.row(a && a.running ? 'Auditing Hours…' : 'Audit Today\'s Hours', { id: 'sAudit', cls: a && a.running ? 'red' : 'blue', sub: sub });
+    let out = ios.row(a && a.running ? 'Auditing Hours…' : 'Audit Hours', { id: 'sAudit', cls: a && a.running ? 'red' : 'blue', sub: sub });
     if (a && a.issues.length) {
       out += ios.row('To fix in TCP', { id: 'sAuditList', val: String(a.issues.length), vcol: 'var(--red)', chev: true });
       if (T.auditOpen) out += a.issues.map(x => ios.row(x.name + (a.nights > 1 && x.day ? ' · ' + x.day : ''), { sub: x.msg, val: AUDIT_WORD[x.st] || '', vcol: x.st === 'done' ? '#a16207' : 'var(--red)' })).join('');
@@ -2416,10 +2419,26 @@ function openSettings(from) {
       const a = T.soc && T.soc.audit;
       if (a && a.running) return ask('Stop the audit?', 'People not checked yet stay as they are. The person being checked right now finishes first.', 'Stop', 'red',
         () => { auditTimer = 0; socRun('api_auditStop', 'Stopping…', undefined, 'sAudit'); });
-      const day = dayShortOf(T.soc, T.soc.activeDay) || 'tonight', from = auditRange(T.soc);
-      ask('Audit ' + (from ? from + ' to ' + day : day) + '?', (from ? 'It goes back to ' + from + ', the night the last audit was run for, so a night that was not audited and punches that came in after an audit get checked too. ' : '') + 'The base laptop logs each person on to TCP, one at a time, and compares their hours with Shot O\'clock. Within 10 minutes turns pale green, more than 10 minutes off turns yellow with a note of what TCP shows, a missed punch turns orange, a badge TCP will not take turns red. Punches already colored are left alone. Then it syncs the Master Timesheet. Punches still go first.', 'Audit', 'dark',
-        () => { auditTimer = 0; const p = socRun('api_auditStart', 'Starting the audit…', undefined, 'sAudit');
-          if (p && p.then) p.then(r => { if (r && r.error) toast(/unknown call/i.test(r.error) ? 'Needs the new server. Nothing changed yet.' : r.error, 6000); }); });
+      // v85 (Daniel 12/6, server BUILD 73): Audit Hours asks what to audit. Today: only the selected day. Since the last
+      // audit: from the night the last audit was run for (BUILD 70, the old single button). Final audit: every day of the
+      // show, punches already colored checked again (red stays red), for the end of the show.
+      const st = T.soc, day = dayShortOf(st, st.activeDay) || 'Tonight', from = auditRange(st);
+      const keys = (st.days || []).map(d => d.key).sort(), first = dayShortOf(st, keys[0]), last = dayShortOf(st, keys[keys.length - 1]);
+      const run = scope => { auditTimer = 0; const p = socRun('api_auditStart', 'Starting the audit…', [st.activeDay || '', 'auto', scope], 'sAudit');
+        if (p && p.then) p.then(r => { if (r && r.error) toast(/unknown call/i.test(r.error) ? 'Needs the new server. Nothing changed yet.' : r.error, 6000); }); };
+      const opt = (id, title, sub, cls) => '<button class="bigset aopt' + (cls ? ' ' + cls : '') + '" id="' + id + '">' + esc(title) + '<small>' + esc(sub) + '</small></button>';
+      if ($('#setSheet')) T.y = $('#setSheet').scrollTop;
+      $('#modal').innerHTML = '<div class="overlay"><div class="sheet"><div class="mname">Audit which hours?</div>' +
+        '<div class="msub">The base laptop logs each person on to TCP and compares their hours with Shot O\'clock, then syncs the Master Timesheet. Punches still go first.</div>' +
+        opt('aSince', 'Since the last audit', from ? from + ' to ' + day + ': the night the last audit was run for, nights not audited, and punches that came in after it.' : day + ' only: every earlier night was audited. Punches already colored are left alone.', 'dark') +
+        opt('aToday', 'Today\'s hours', day + ' only. Punches already colored are left alone.' + (from ? ' The next audit still goes back to ' + from + '.' : '')) +
+        opt('aFinal', 'Final audit', 'End of the show: every punch, ' + (first && last && first !== last ? first + ' to ' + last : 'every show day') + ', checked again, colored ones too. Red stays red.') +
+        '<button class="bigset" id="cNo">Back</button></div></div>';
+      $('#cNo').onclick = draw;
+      $('#aSince').onclick = () => { draw(); run('since'); };
+      $('#aToday').onclick = () => { draw(); run('today'); };
+      $('#aFinal').onclick = () => ask('Run the final audit?', 'Every shift of the show is checked against TCP again, ' + (first && last && first !== last ? first + ' to ' + last : 'every show day') +
+        ', punches already colored too, so it takes a while. Pale green, yellow and orange are set again from what TCP shows; red stays red. Then it syncs the Master Timesheet.', 'Final Audit', 'dark', () => run('final'));
     });
     on('sAuditList', () => { T.auditOpen = !T.auditOpen; draw(); });
     on('sPartners', () => socRun('api_refreshSchedule', 'Refreshing partners…', undefined, 'sPartners'));
