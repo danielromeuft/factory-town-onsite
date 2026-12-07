@@ -74,6 +74,71 @@ nav button.on{color:var(--pink);background:var(--pink-t)}
 nav button.on.place{color:var(--blue);background:var(--blue-t)}
 nav button.on.radio{color:var(--purple);background:var(--purple-t)}
 nav button.on.scanner{color:var(--teal);background:var(--teal-t)}
+nav button.on.sched{color:#4338ca;background:#eef2ff}
+nav button.on.flashlight{color:#b45309;background:#fef3c7}
+nav button.hidden{display:none}
+/* flashlights page (12/6): same layout as radios, in amber */
+.kit-flash .pcount,.kit-flash .chip.dchip .n{background:#d97706}
+.kit-flash .chip.dchip{border-color:#fde68a}
+.kit-flash .rcard.held{border-color:#fcd34d;background:#fffbeb}
+.kit-flash .rcard.hot{background:#fffbeb!important;border-color:#d97706!important}
+.kit-flash .rn{color:#b45309}
+.kit-flash .rx{border-color:#fde68a;color:#b45309}
+.kit-flash .rpool.hot{border-color:#d97706;background:#fffbeb}
+/* Schedule tab (12/6) */
+#schedView .shead{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+#schedView .chips{display:flex;flex-wrap:wrap;gap:8px}
+#schedView .snote,#schedView .shelp{font-size:14px;color:var(--muted);font-weight:600}
+#schedView .snote a{color:var(--blue)}
+#schedView .shelp{margin:10px 2px 90px}
+.swarn{background:#fff7ed;border:2px solid #fed7aa;color:#9a3412;border-radius:16px;padding:10px 14px;font-size:15px;font-weight:700;margin-bottom:10px;display:grid;gap:4px}
+.swrap{overflow:auto;max-height:calc(100vh - 290px);border:1px solid var(--line);border-radius:18px;background:#fff;-webkit-overflow-scrolling:touch}
+.swrap.busy{opacity:.75}
+.sgrid{border-collapse:separate;border-spacing:0;min-width:100%}
+.sgrid th,.sgrid td{padding:2px;border-bottom:1px solid #f1f5f9}
+.sgrid thead th{position:sticky;background:#fff;z-index:2}
+.sgrid thead tr:first-child th{top:0;height:30px}
+.sgrid thead tr:nth-child(2) th{top:30px;border-bottom:2px solid var(--line)}
+.sgrid th.sec{font-size:13px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#4338ca;text-align:left;padding:6px 8px;border-left:2px solid #e0e7ff}
+.sgrid th.tcol{position:sticky;left:0;z-index:3;background:#fff;font-size:13px;font-weight:800;color:var(--muted);text-align:right;padding:0 8px;white-space:nowrap;min-width:78px}
+.sgrid thead th.tcol{z-index:4}
+.sgrid tbody th.tcol i{display:block;font-style:normal;color:#dc2626;font-size:11px;text-transform:uppercase}
+.sgrid th.team{min-width:118px;max-width:150px;vertical-align:bottom;padding:6px 3px}
+.sgrid .tb{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;border-radius:999px;background:#4338ca;color:#fff;font-size:12px;font-weight:900;padding:0 6px;margin-bottom:4px}
+.sgrid .tn{display:block;width:100%;text-align:left;font-size:14px;font-weight:800;padding:4px 6px;border-radius:9px;background:#f8fafc;margin-top:3px;white-space:nowrap;overflow:hidden}
+.sgrid .tn:active{background:#e0e7ff}
+.sgrid tr.past td,.sgrid tr.past th.tcol{opacity:.38}
+.sgrid tr.now th.tcol{color:#dc2626}
+.sgrid tr.now td{background:#fef2f2}
+.sc{display:flex;align-items:center;justify-content:center;width:100%;min-height:40px;border-radius:10px;font-size:13px;font-weight:800;padding:2px 6px;border:2px solid transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sc span{white-space:nowrap;overflow:hidden}
+.sc.same{opacity:.8}
+.sc.k-gate{background:#dbeafe;color:#1e3a8a}.sc.k-brk{background:#ede9fe;color:#5b21b6}.sc.k-dir{background:#fef3c7;color:#92400e}
+.sc.k-roam{background:#ccfbf1;color:#115e59}.sc.k-oasis{background:#dcfce7;color:#166534}.sc.k-gs{background:#fce7f3;color:#9d174d}
+.sc.k-fix{background:#f1f5f9;color:#64748b}.sc.k-other{background:#f5f5f4;color:#44403c}.sc.k-empty{background:#fff;border:2px dashed #e2e8f0;color:#94a3b8}
+.sc.hot{border-color:#4338ca;box-shadow:0 0 0 3px #c7d2fe}.sc.lift{opacity:.35}.sc.cur{border-color:var(--ink)}
+.sghost{position:fixed;z-index:200;pointer-events:none;transform:translate(-50%,-60%) scale(1.08);min-width:110px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.sopts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.sopts .sc{min-height:56px;font-size:16px}
+.srest{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800;padding:10px 14px;border-radius:14px;border:2px solid var(--line);margin-top:6px}
+.srest svg{width:20px;height:20px}.srest.on{border-color:#4338ca;background:#eef2ff;color:#4338ca}
+.sundo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + var(--safe-b) * .5);z-index:40;background:#111827;color:#fff;border-radius:999px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:14px;font-weight:700;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:92vw}
+.sundo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sundo button{background:#fff;color:#111827;border-radius:999px;padding:8px 16px;font-weight:900}
+.big.orange{background:#ea580c;color:#fff}
+.big:disabled{opacity:.4}
+/* Clock out: what they still have (12/6) */
+.gdone .badge{transform:scale(.7);margin-bottom:-8px}
+.gear{display:grid;gap:10px;margin-top:6px}
+.gear .gh{font-size:18px;font-weight:900}
+.grow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;border-radius:18px;border:2px solid var(--line);background:#fff}
+.grow svg{width:28px;height:28px;flex:none}
+.grow span{flex:1;display:flex;flex-direction:column}.grow small{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.grow b{font-size:22px;font-weight:900}
+.grow i{font-style:normal;font-weight:800;font-size:15px;color:#b45309;display:flex;align-items:center;gap:6px}
+.grow i svg{width:18px;height:18px}
+.grow.ok{border-color:#86efac;background:#f0fdf4}.grow.ok i{color:#15803d}
+.grow.none{opacity:.5;border-style:dashed}
 /* Breaking Soon filter chip (12/3): orange, next to All / Not In / In / Break / Out */
 .fchip.soon{color:#c2410c;border-color:#fed7aa}
 .fchip.soon.on{border-color:#ea580c;background:#fff7ed;color:#c2410c}
@@ -639,14 +704,18 @@ body.mlock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
   <section id="placeView" class="hidden"></section>
   <section id="radioView" class="hidden"></section>
   <section id="scannerView" class="hidden kit-scanner"></section>
+  <section id="flashView" class="hidden kit-flash"></section>
+  <section id="schedView" class="hidden"></section>
   <section id="setView" class="hidden"></section>
 </main>
 
 <nav>
   <button id="tabTime" class="on"></button>
   <button id="tabPlace" class="place"></button>
+  <button id="tabSched" class="sched hidden"></button>
   <button id="tabRadio" class="radio"></button>
   <button id="tabScanner" class="scanner"></button>
+  <button id="tabFlash" class="flashlight"></button>
 </nav>
 
 <div id="modalRoot"></div>
@@ -657,6 +726,8 @@ body.mlock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <script>
 /* ============ icons ============ */
 const I = {
+  flash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8v4l-2 3v11a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2V9L8 6z"/><path d="M8 6h8"/><path d="M12 12v2"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="17" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8 14h3M8 17.5h7"/></svg>',
   radio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="12" height="15" rx="2"/><path d="M9 7V2"/><path d="M9 11h6"/><circle cx="12" cy="17" r="1.6"/></svg>',
   scan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>',
   gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
@@ -757,7 +828,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '85';
+const BUILT_VERSION = '86';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -786,6 +857,10 @@ const SCANNER_NAMES = ['Aria', 'Daniel', 'GS Container', 'Box Office 1', 'Box Of
   'South God', 'South VIP', 'South 1', 'South 2', 'South 3', 'South 4', 'South 5',
   'VIP God', 'VIP 1', 'VIP 2', 'VIP 3', 'VIP 4'];   // 12/2: Backup became VIP 4
 const blankScanners = () => SCANNER_NAMES.map(n => ({ name: n, person: '', since: '' }));
+// Flashlights 1 to 15 (12/6), same as FLASHLIGHTS in ShotOclock.gs. Radios, scanners and flashlights can be renamed in
+// Settings: the screens use the names the server sends (st.kitNames), these lists are only the defaults.
+const FLASH_NAMES = Array.from({ length: 15 }, (_, i) => 'Flashlight ' + (i + 1));
+const blankFlash = () => FLASH_NAMES.map(n => ({ name: n, person: '', since: '' }));
 // A name ending in "(2)" is a set one person carries together, counted as 2 radios.
 const radioCount = n => Number((String(n).match(/\((\d+)\)\s*$/) || [0, 1])[1]);
 
@@ -823,14 +898,36 @@ const Mock = (() => {
     }
     ['Alex','Brianna','Carlos','Dani'].forEach(n => pairs.push({ key:'lead:' + n, label:n, kind:'lead', num:'', zone:'' }));
     return { version: String(Date.now()), event: { name:'Demo Night 🐠', tab:'Sample Roster 9/25', scheduleTab:'Staff Schedule' },
-      settings: { scheduleTabs:['Staff Schedule','Saturday Staff Schedule'], scheduleTabOverride:'', maxBreaksOverride:'' },
+      settings: { scheduleTabs:['Staff Schedule','Saturday Staff Schedule'], scheduleTabOverride:'', maxBreaksOverride:'', schedTest: true },
       days: mockDays(), activeDay: mockDays()[1].key, dayBlocked: '', closedOut: false,
-      maxBreaks: 1, breakMinutes: 30, lateGrace: 3, people, pairs, radios: blankRadios(), scanners: blankScanners(), callTimes: {}, earlyMax: 30, unmatched: ['Camilia'], dataUrl:'#', masterUrl:'#' };
+      maxBreaks: 1, breakMinutes: 30, lateGrace: 3, people, pairs, radios: blankRadios(), scanners: blankScanners(), flashlights: blankFlash(), callTimes: {}, earlyMax: 30, unmatched: ['Camilia'], dataUrl:'#', masterUrl:'#' };
   }
   function mockDays() {
     const k = off => { const d = new Date(Date.now() - 12 * 3600e3 + off * 86400e3); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
     const lbl = (key, name) => { const d = new Date(key + 'T12:00'); return (name ? name + ' · ' : '') + d.toLocaleDateString([], { weekday: 'short' }) + ' ' + (d.getMonth() + 1) + '/' + d.getDate(); };
     return [{ key: k(-1), name: 'Eli Brown', label: lbl(k(-1), 'Eli Brown') }, { key: k(0), name: 'Fisher', label: lbl(k(0), 'Fisher') }];
+  }
+  function mockSched() {
+    const lab = m => { const h = Math.floor((m + 720) / 60) % 24, mm = m % 60, h12 = h % 12 || 12; return h12 + ':' + pad2(mm) + (h < 12 ? 'am' : 'pm'); };
+    const starts = [510, 540]; for (let m = 600; m <= 1050; m += 30) starts.push(m); starts.push(1080, 1110);
+    const slots = starts.map((m, i) => ({ r: 10 + i, label: lab(m) + ' - ' + lab(m + (i === 1 ? 60 : 30)), start: m }));
+    const cols = [], add = (sec, dept, num, all, pos, brk) => {
+      const cells = slots.map((t, i) => i === 0 ? 'Check-in' : i === 1 ? 'Meeting' : i === slots.length - 2 ? 'Egress' : i === slots.length - 1 ? 'Check-out' : pos);
+      (brk || []).forEach(([i, b]) => { cells[i] = b; });
+      cols.push({ c: 3 + cols.length, num, all, names: all, label: all.join(' & '), sec, dept, cells });
+    };
+    const team = i => [FIRST[6 + i * 2], FIRST[7 + i * 2]];
+    [0, 1, 2].forEach(i => add('SOUTH GATE', 'gates', String(i + 1), team(i), 'South Gate', [[8 + i, 'Break (A)'], [9 + i, 'Break (B)']]));
+    [3, 4, 5].forEach(i => add('VIP GATE', 'gates', String(i + 1), team(i), 'VIP Gate', [[8 + i - 3, 'Break']]));
+    [6, 7].forEach(i => add('NORTH GATE', 'gates', String(i + 1), team(i), 'North Gate', [[8 + i - 6, 'Break']]));
+    add('Special Ops', 'roam', '9', [team(8)[0]], 'Roaming', [[6, 'Break'], [8, 'South Gate'], [9, 'South Gate'], [10, 'VIP Gate']]);
+    add('Special Ops', 'roam', '10', [team(8)[1]], 'VIP Directional', [[6, 'Break']]);
+    add('Special Ops', 'roam', '11', ['Scott'], 'Roaming', []);
+    add('GUEST SERVICES', 'gs', 'GS CONTAINER', team(9), 'Guest Services', [[7, 'Break']]);
+    add('OASIS', 'oasis', 'OASIS 1', [FIRST[2], FIRST[3]], 'Oasis', [[9, 'Break']]);
+    return { id: 'Staff Schedule', tab: 'Staff Schedule', title: 'Sunday · Sample', slots, cols, night: db.activeDay,
+      options: ['South Gate', 'VIP Gate', 'North Gate', 'Roaming', 'VIP Directional', 'North Directional', 'South Directional', 'Guest Services', 'Oasis', 'Break', 'Break (A)', 'Break (B)', 'Check-in', 'Meeting', 'Egress', 'Check-out'],
+      listed: [], hash: 'demo', url: '' };
   }
   let db = LS.get('shotMockDb4', null) || seed();
   const save = () => { db.version = String(Date.now()); LS.set('shotMockDb4', db); };
@@ -876,7 +973,7 @@ const Mock = (() => {
     api_refreshSchedule() { const z = {}; db.pairs.forEach(p => z[p.key] = p.zone); db.pairs = seed().pairs.map(p => Object.assign(p, { zone: z[p.key] || '' })).concat(db.pairs.filter(p => p.kind === 'solo')); save(); return { ok:true, state: clone(db), msg:'Loaded 12 teams from "Staff Schedule"' }; },
     api_bridgeStatus() { return { lastSeen: '' }; },
     api_bridgeUse(op) { mockBridge.devices.forEach(d => { d.active = d.id === op.id; }); const a = mockBridge.devices.find(d => d.active); mockBridge.holder = a.name; mockBridge.devices.sort((x, y) => y.active - x.active); return { ok:true, bridge: clone(mockBridge) }; },
-    api_switchDay(key) { if ((db.radios || []).concat(db.scanners || []).some(r => r.person)) return rej('Return all radios and scanners to base before switching days.'); db.activeDay = key; save(); return { ok:true, state: clone(db), msg: 'Now on ' + (db.days.find(d => d.key === key) || {}).label }; },
+    api_switchDay(key) { if ((db.radios || []).concat(db.scanners || [], db.flashlights || []).some(r => r.person)) return rej('Return all radios and scanners to base before switching days.'); db.activeDay = key; save(); return { ok:true, state: clone(db), msg: 'Now on ' + (db.days.find(d => d.key === key) || {}).label }; },
     api_sendSignOut() { return { ok:true, state: clone(db), msg: 'Demo: sign out sheet would be emailed to Aria and Gabriel.' }; },
     api_closeOut() { db.closedOut = true; save(); return { ok:true, state: clone(db), msg: 'Demo: punches synced to the Master Timesheet. Closed out.' }; },
     api_syncTimesheet() { return { ok:true, state: clone(db), msg: 'Demo: punches would be written to the Master Timesheet.' }; },
@@ -891,11 +988,315 @@ const Mock = (() => {
       return { ok: true, items };
     },
     api_scannersToBase() { db.scanners = blankScanners(); save(); return { ok:true, state: clone(db), msg:'All 25 scanners are At Base.' }; },
+    api_flashlight(op) { if (!db.flashlights) db.flashlights = blankFlash(); applyOp(db, { type:'flashlight', flashlight: op.flashlight, person: op.person, ts: op.ts }); save(); return { ok:true, state: clone(db) }; },
+    api_flashlightsToBase() { db.flashlights = blankFlash(); save(); return { ok:true, state: clone(db), msg:'All 15 flashlights are At Base.' }; },
+    // Schedule tab (12/6): a grid like the Master Timesheet's, with Scott in a Special Ops column (hidden, like the server).
+    api_schedule() {
+      if (db.settings.schedTest === false) return { ok:true, on:false };
+      if (!db.sched) db.sched = mockSched();
+      const g = clone(db.sched);
+      g.cols = g.cols.map(c => Object.assign({}, c, { names: c.all.filter(n => !/^\s*(gabe|scott)\s*$/i.test(n)) })).filter(c => c.names.length || !c.all.length);
+      return Object.assign({ ok:true, on:true }, g);
+    },
+    api_scheduleEdit(op) {
+      if (!db.sched) db.sched = mockSched();
+      const g = db.sched;
+      for (const e of op.edits || []) {
+        const ri = g.slots.findIndex(t => t.r === e.r), c = g.cols.find(x => x.c === e.c);
+        if (ri < 0 || !c) return { ok:false, msg:'That spot is not on tonight\'s schedule any more.', sched: api.api_schedule() };
+        if (c.cells[ri] !== e.from) return { ok:false, msg:'The schedule changed on the sheet or another device. It is up to date now: try again.', sched: api.api_schedule() };
+      }
+      (op.edits || []).forEach(e => { const ri = g.slots.findIndex(t => t.r === e.r); g.cols.find(x => x.c === e.c).cells[ri] = e.to; });
+      save(); return { ok:true, sched: api.api_schedule(), state: clone(db) };
+    },
+
     api_setPartners(op) { applyOp(db, Object.assign({}, op, { type:'partners' })); (op.cols || []).forEach(w => console.log('[demo] schedule column', w.key, '->', w.names.join(' / '))); save(); return { ok:true, state: clone(db) }; },
     api_saveSettings(s) { if ('scheduleTab' in s) db.settings.scheduleTabOverride = s.scheduleTab; if ('maxBreaks' in s) { db.settings.maxBreaksOverride = s.maxBreaks ? String(s.maxBreaks) : ''; } db.maxBreaks = Number(db.settings.maxBreaksOverride) || 1; save(); return { ok:true, state: clone(db) }; },
   };
   return { run(fn, args) { return new Promise(res => setTimeout(() => res(api[fn] ? api[fn](...args) : { ok: false, msg: 'Not available on sample data.' }), 250)); } };
 })();
+
+/* ============ Schedule tab (Daniel 12/6, server BUILD 74, test switch in Settings) ============
+ * Tonight's staff schedule from the Master Timesheet, next to Staff Placements. Gates / Roaming / GS Container / Oasis.
+ * The sheet stays the one copy: the app writes single cells and the server checks each cell still says what this screen
+ * showed, so two people (or the sheet and the app) never overwrite each other. Edits on the sheet show here by themselves.
+ * - Tap a spot: pick a position (optionally through the end of the night).
+ * - Hold a spot, drag it onto another spot: they swap (move a break to 2:00, cover a gate with Special Ops).
+ * - Tap a name: Break now (5-minute breaking soon so base knows they are coming; base still clocks them out),
+ *   Push break 30 min, Redeploy the team from now.
+ * - Past time slots are greyed out and locked. Undo for 20 seconds after every change.
+ */
+const SCHED_DEPTS = [['gates', 'Gates'], ['roam', 'Roaming'], ['gs', 'GS Container'], ['oasis', 'Oasis'], ['other', 'Other']];
+const schedOn = st => !!(st && st.settings && st.settings.schedTest);
+const secName = sec => cap(sec).replace(/\bVip\b/g, 'VIP').replace(/\bGs\b/g, 'GS');
+const isBreakCell = x => /\bbreak\b/i.test(x || '');
+const fixedCell = x => /check-?\s?in|check-?\s?out|meeting|egress/i.test(x || '');
+function cellKind(x) {
+  x = String(x || '');
+  if (!x) return 'empty';
+  if (isBreakCell(x)) return 'brk';
+  if (fixedCell(x)) return 'fix';
+  if (/direction/i.test(x)) return 'dir';
+  if (/gate/i.test(x)) return 'gate';
+  if (/oasis/i.test(x)) return 'oasis';
+  if (/guest|container/i.test(x)) return 'gs';
+  if (/roam|breaker/i.test(x)) return 'roam';
+  return 'other';
+}
+/** Slot times (ms): minutes after noon of the show night, like the break slots. */
+function slotTimes(st, sc) {
+  const [y, mo, d] = String(sc.night || st.activeDay || nightOf(Date.now())).split('-').map(Number);
+  const noon = new Date(y, mo - 1, d, 12, 0, 0).getTime();
+  return sc.slots.map((t, i) => {
+    const a = t.start == null ? null : noon + t.start * 60000;
+    let b = null;
+    for (let j = i + 1; j < sc.slots.length && b == null; j++) if (sc.slots[j].start != null) b = noon + sc.slots[j].start * 60000;
+    return { a, b: b != null ? b : a != null ? a + 30 * 60000 : null };
+  });
+}
+const slotPast = (tm, now) => tm && tm.b != null && tm.b <= now;
+async function fetchSched() {
+  if (S.schedLoading) return;
+  S.schedLoading = true;
+  try {
+    const r = await call('api_schedule');
+    if (r && r.on === false) S.sched = { off: true };
+    else if (r && r.ok) S.sched = r;
+    else S.sched = { err: (r && r.msg) || 'Could not load the schedule.' };
+    S.schedAt = Date.now(); S.online = true;
+  } catch (e) { S.online = false; if (!S.sched) S.sched = { err: 'No connection. The schedule loads when you are back online.' }; }
+  S.schedLoading = false; syncDot();
+  if (S.view === 'sched' && !S.settingsOpen && !S.modal && !S.pop && !sdrag) { renderSched(V()); fitText($('#schedView')); }
+}
+/** Grid name -> person id: the team on the placements board first (the server matched it), then first name. */
+function schedPerson(st, name) {
+  for (const p of st.pairs || []) for (const m of p.members || []) if (m.id && normKey(m.n) === normKey(name)) return st.people.find(x => x.id === m.id) || null;
+  const [f, ini] = String(name).trim().split(/\s+/);
+  const hits = st.people.filter(p => normKey(String(p.first || '').split(' ')[0]) === normKey(f) || normKey((p.show || '').split(' ')[0]) === normKey(f));
+  const pick = ini ? hits.filter(p => String(p.name.split(' ').slice(-1)[0] || '').toLowerCase().startsWith(ini.replace('.', '').toLowerCase())) : hits;
+  return pick.length === 1 ? pick[0] : null;
+}
+function schedWarnings(sc, tms, now, dept) {
+  const out = [];
+  const cols = sc.cols.filter(c => c.dept === dept);
+  if (dept === 'gates') {
+    const secs = [...new Set(cols.map(c => c.sec))];
+    secs.forEach(sec => {
+      const pos = cap(sec).toLowerCase(), team = cols.filter(c => c.sec === sec);
+      sc.slots.forEach((t, i) => {
+        if (slotPast(tms[i], now)) return;
+        const off = team.filter(c => /^\s*break\s*$/i.test(c.cells[i])).length; if (!off) return;   // whole team on break (Break (A) leaves the partner there)
+        const at = sc.cols.filter(c => String(c.cells[i]).toLowerCase() === pos).length;
+        if (at < team.length) out.push(`${secName(sec)} at ${esc(t.label.split(/\s*[-–]\s*/)[0])}: ${off} team${off > 1 ? 's' : ''} on break, ${team.length - at} short`);
+      });
+    });
+  }
+  cols.forEach(c => c.cells.forEach((x, i) => {
+    if (i && isBreakCell(x) && x === c.cells[i - 1] && !slotPast(tms[i], now))
+      out.push(`${c.num ? 'Team ' + esc(c.num) : esc(c.sec)}: two breaks in a row at ${esc(sc.slots[i - 1].label.split(/\s*[-–]\s*/)[0])}`);
+  }));
+  return out;
+}
+function renderSched(st) {
+  const root = $('#schedView'); if (!root) return;
+  if (!schedOn(st)) { root.innerHTML = `<div class="empty"><b>The Schedule tab is off.</b><br>Turn it on in Settings > Shot O'clock.</div>`; return; }
+  const sc = S.sched;
+  if (!sc || (Date.now() - (S.schedAt || 0) > 30000 && !S.schedLoading)) fetchSched();
+  if (!sc) { root.innerHTML = `<div class="empty">Loading the schedule…</div>`; return; }
+  if (sc.off) { root.innerHTML = `<div class="empty"><b>The Schedule tab is off.</b></div>`; return; }
+  if (sc.err) { root.innerHTML = `<div class="empty"><b>${esc(sc.err)}</b></div>`; return; }
+  const now = Date.now(), tms = slotTimes(st, sc);
+  const have = {}; sc.cols.forEach(c => { have[c.dept] = (have[c.dept] || 0) + 1; });
+  if (!have[S.schedDept]) S.schedDept = (SCHED_DEPTS.find(([k]) => have[k]) || ['gates'])[0];
+  const dept = S.schedDept;
+  const chips = SCHED_DEPTS.filter(([k]) => have[k]).map(([k, l]) => `<button class="fchip ${dept === k ? 'on' : ''}" data-sdept="${k}">${l}<b>${have[k]}</b></button>`).join('');
+  const cols = sc.cols.map((c, ci) => Object.assign({ ci }, c)).filter(c => c.dept === dept);
+  const secs = []; cols.forEach(c => { const l = secs[secs.length - 1]; if (l && l.sec === c.sec) l.n++; else secs.push({ sec: c.sec, n: 1 }); });
+  const warn = schedWarnings(sc, tms, now, dept);
+  const nowRow = tms.findIndex(t => t.a != null && t.a <= now && now < t.b);
+  const head1 = `<tr><th class="tcol"></th>${secs.map(s => `<th class="sec" colspan="${s.n}">${esc(secName(s.sec) || ' ')}</th>`).join('')}</tr>`;
+  const head2 = `<tr><th class="tcol">Time</th>${cols.map(c => `<th class="team"><span class="tb">${esc(badge(c.num) || '•')}</span>${
+    (c.names.length ? c.names : ['(no name)']).map((n, ni) => `<button class="tn fit" data-sp="${c.ci}:${ni}">${esc(n)}</button>`).join('')}</th>`).join('')}</tr>`;
+  const rows = sc.slots.map((t, ri) => {
+    const past = slotPast(tms[ri], now);
+    return `<tr class="${past ? 'past' : ''} ${ri === nowRow ? 'now' : ''}"><th class="tcol">${esc(t.label.replace(/\s*[-–]\s*.*$/, ''))}${ri === nowRow ? '<i>now</i>' : ''}</th>${cols.map(c => {
+      const x = c.cells[ri], k = cellKind(x), same = ri && c.cells[ri - 1] === x && x;
+      const hot = S.schedHot === c.ci + ':' + ri ? ' hot' : '', src = sdrag && sdrag.key === c.ci + ':' + ri ? ' lift' : '';
+      return `<td><button class="sc k-${k}${same ? ' same' : ''}${hot}${src}" data-sc="${c.ci}:${ri}"><span class="fit">${esc(x || ' ')}</span></button></td>`;
+    }).join('')}</tr>`;
+  }).join('');
+  const undo = S.schedUndo && S.schedUndo.until > now
+    ? `<div class="sundo"><span>${esc(S.schedUndo.label)}</span><button data-sundo="1">Undo</button></div>` : '';
+  root.innerHTML = `<div class="shead"><div class="chips">${chips}</div>
+      <div class="snote">${esc(sc.title || '')} · Changes save to the Master Timesheet; sheet edits show here within a minute.${sc.url ? ` <a href="${esc(sc.url)}" target="_blank" rel="noopener">Open the sheet</a>` : ''}</div></div>
+    ${warn.length ? `<div class="swarn">${warn.slice(0, 6).map(w => `<div>⚠ ${w}</div>`).join('')}${warn.length > 6 ? `<div>and ${warn.length - 6} more</div>` : ''}</div>` : ''}
+    <div class="swrap${S.schedBusy ? ' busy' : ''}"><table class="sgrid"><thead>${head1}${head2}</thead><tbody>${rows}</tbody></table></div>
+    <div class="shelp">Tap a spot to change it. Hold a spot and drag it onto another to swap them. Tap a name for Break now, Push break or Redeploy.</div>${undo}`;
+  const wrap = root.querySelector('.swrap');
+  if (wrap && S.schedTop != null) wrap.scrollTop = S.schedTop;   // live updates keep the grid where it was
+  if (nowRow > 2 && !S.schedScrolled && wrap) { S.schedScrolled = true; const r = root.querySelector('tr.now'); if (r) wrap.scrollTop = Math.max(0, r.offsetTop - 110); }
+  if (wrap) wrap.onscroll = () => { S.schedTop = wrap.scrollTop; };
+}
+/** Sends cell edits [{ ci, ri, to }]. Shows them at once; the server's answer (or the sheet as it is) replaces them. */
+async function schedEdit(list, why, undoable) {
+  if (VIEW_ONLY) return roNote();
+  const sc = S.sched; if (!sc || !sc.cols) return;
+  const edits = list.map(e => ({ r: sc.slots[e.ri].r, c: sc.cols[e.ci].c, from: sc.cols[e.ci].cells[e.ri], to: e.to, ci: e.ci, ri: e.ri }))
+    .filter(e => e.from !== e.to);
+  if (!edits.length) return;
+  edits.forEach(e => { sc.cols[e.ci].cells[e.ri] = e.to; });
+  S.schedBusy = true; S.schedUndo = null; renderSched(V()); fitText($('#schedView'));
+  try {
+    const r = await call('api_scheduleEdit', { edits: edits.map(({ r, c, from, to }) => ({ r, c, from, to })), why: why || '', opId: uid() });
+    S.online = true;
+    if (r && r.sched) { S.sched = r.sched; S.schedAt = Date.now(); }
+    if (r && r.state) { setServer(r.state); }
+    if (r && r.ok === false) toast(r.msg || 'Not saved.', true);
+    else if (undoable !== false) {
+      S.schedUndo = { label: why || 'Schedule changed', until: Date.now() + 20000,
+        list: edits.map(e => ({ ci: e.ci, ri: e.ri, to: e.from })) };
+      setTimeout(() => { if (S.view === 'sched' && !S.modal && !S.pop && !sdrag) renderSched(V()); }, 20500);
+    }
+  } catch (e) {
+    S.online = false; toast('No connection. Nothing was changed.', true);
+    S.sched = null; fetchSched();
+  }
+  S.schedBusy = false; syncDot(); renderAll();
+}
+const slotStartTxt = t => esc(String(t.label || '').split(/\s*[-–]\s*/)[0]);
+/** Tap a spot: pick what it is. "Through the end of the night" fills the later spots of this column too (not breaks,
+ *  Egress or Check-out). */
+function openSchedCell(ci, ri) {
+  const sc = S.sched, c = sc.cols[ci], t = sc.slots[ri];
+  let rest = false;
+  const opts = (sc.options || []).filter(o => !fixedCell(o));
+  const draw = () => popOpen(`<div class="mname">${c.num ? 'Team ' + esc(c.num) : esc(secName(c.sec))} · ${slotStartTxt(t)}</div>
+    <div class="msub">${esc(c.names.join(' & '))}${c.cells[ri] ? ' · now <b>' + esc(c.cells[ri]) + '</b>' : ''}</div>
+    <button class="srest ${rest ? 'on' : ''}" data-pact="rest">${rest ? I.check : ''}<span>Through the end of the night</span></button>
+    <div class="sopts">${opts.map(o => `<button class="sc k-${cellKind(o)} ${o === c.cells[ri] ? 'cur' : ''}" data-pact="set" data-v="${esc(o)}"><span>${esc(o)}</span></button>`).join('')}
+      <button class="sc k-empty" data-pact="set" data-v=""><span>Clear</span></button></div>`, (act, el) => {
+    if (act === 'rest') { rest = !rest; draw(); return; }
+    if (act !== 'set') return;
+    const to = el.dataset.v, list = [{ ci, ri, to }];
+    if (rest) for (let j = ri + 1; j < sc.slots.length; j++) { const x = c.cells[j]; if (!isBreakCell(x) && !fixedCell(x)) list.push({ ci, ri: j, to }); }
+    popClose();
+    schedEdit(list, (c.num ? 'Team ' + c.num : secName(c.sec)) + ': ' + (to || 'cleared') + ' at ' + String(t.label).split(/\s*[-–]\s*/)[0] + (rest ? ' to the end' : ''));
+  });
+  draw();
+}
+/** Tap a name: Break now, Push break 30 min, Redeploy the team from now. */
+function openSchedPerson(ci, ni) {
+  const st = V(), sc = S.sched, c = sc.cols[ci], name = c.names[ni] || '', p = name ? schedPerson(st, name) : null;
+  const now = Date.now(), tms = slotTimes(st, sc);
+  const cur = Math.max(0, tms.findIndex(t => t.b != null && t.b > now));
+  const tag = c.names.length > 1 ? (ni === 0 ? 'a' : ni === 1 ? 'b' : '') : '';
+  const mineBreak = x => isBreakCell(x) && (!/\(\s*[ab]\s*\)|break\s+[ab]\s*$/i.test(x) || (tag && new RegExp('\\b' + tag + '\\s*\\)?\\s*$', 'i').test(x)));
+  const nb = c.cells.findIndex((x, i) => i >= cur && mineBreak(x));
+  const canPush = nb >= 0 && nb + 1 < sc.slots.length && !isBreakCell(c.cells[nb + 1]) && !fixedCell(c.cells[nb + 1]) && c.cells[nb + 1];
+  const both = nb >= 0 && !/\(\s*[ab]\s*\)|break\s+[ab]\s*$/i.test(c.cells[nb]) && c.names.length > 1;
+  const s = p ? statusOf(p.t) : 'none';
+  const opts = (sc.options || []).filter(o => !fixedCell(o) && !isBreakCell(o));
+  let redeploy = false;
+  const draw = () => popOpen(`<div class="mname">${esc(name || 'Team ' + c.num)}</div>
+    <div class="msub">${c.num ? 'Team ' + esc(c.num) + ' · ' : ''}${esc(secName(c.sec))}${p ? '' : ' · not matched to the roster'}${nb >= 0 ? '<br>Next break on the schedule: <b>' + slotStartTxt(sc.slots[nb]) + '</b>' + (both ? ' (with their partner)' : '') : '<br>No break left on the schedule'}</div>
+    ${redeploy ? `<div class="psub">Redeploy ${c.names.length > 1 ? 'the team' : esc(name)} from ${slotStartTxt(sc.slots[cur])} to the end of the night (breaks stay where they are)</div>
+      <div class="sopts">${opts.map(o => `<button class="sc k-${cellKind(o)}" data-pact="dep" data-v="${esc(o)}"><span>${esc(o)}</span></button>`).join('')}</div>
+      <button class="big ghost" data-pact="back">Back</button>` : `
+    <button class="big orange" data-pact="now" ${p && s === 'in' ? '' : 'disabled'}>${I.cup}Break now</button>
+    <div class="psub">${p && s === 'in' ? 'Shows ' + esc(name.split(' ')[0]) + ' in Breaking Soon for the next 5 minutes so base knows they are coming. Base still clocks them out for break.' : p ? esc(name.split(' ')[0]) + ' is not clocked in and working.' : 'Not matched to anyone on the roster.'}</div>
+    <button class="big ghost" data-pact="push" ${canPush ? '' : 'disabled'}>${I.clock}Push break 30 min</button>
+    <div class="psub">${canPush ? 'Moves the ' + slotStartTxt(sc.slots[nb]) + ' break to ' + slotStartTxt(sc.slots[nb + 1]) + (both ? ' for both partners' : '') + ' on the schedule.' : nb >= 0 ? 'The slot after that break is a break, Egress or the end of the night. Drag the break to another time instead.' : 'No break left on the schedule.'}</div>
+    <button class="big ghost" data-pact="redeploy">${I.map}Redeploy from now</button>`}`, (act, el) => {
+    if (act === 'redeploy') { redeploy = true; draw(); return; }
+    if (act === 'back') { redeploy = false; draw(); return; }
+    if (act === 'now') {
+      popClose();
+      queue({ type: 'postpone', id: p.id, now: true, mins: 0, hold: false, until: Date.now() + 5 * 60000, b: breaksTaken(p.t) });
+      toast((p.show || p.name).split(' ')[0] + ' is breaking soon: base sees them for the next 5 minutes.');
+      renderAll(); return;
+    }
+    if (act === 'push') {
+      popClose();
+      schedEdit([{ ci, ri: nb, to: c.cells[nb + 1] }, { ci, ri: nb + 1, to: c.cells[nb] }], (name || 'Team ' + c.num) + ': break pushed to ' + String(sc.slots[nb + 1].label).split(/\s*[-–]\s*/)[0]);
+      return;
+    }
+    if (act === 'dep') {
+      const to = el.dataset.v, list = [];
+      for (let j = cur; j < sc.slots.length; j++) { const x = c.cells[j]; if (!isBreakCell(x) && !fixedCell(x)) list.push({ ci, ri: j, to }); }
+      popClose();
+      schedEdit(list, (c.num ? 'Team ' + c.num : name) + ' redeployed to ' + to);
+    }
+  });
+  draw();
+}
+// Hold a spot, drag it onto another spot: they swap.
+let sdrag = null;
+document.addEventListener('pointerdown', e => {
+  if (S.view !== 'sched' || S.settingsOpen || S.modal || S.pop || VIEW_ONLY) return;
+  const b = e.target.closest('#schedView .sc[data-sc]'); if (!b) return;
+  const [ci, ri] = b.dataset.sc.split(':').map(Number);
+  const tms = slotTimes(V(), S.sched);
+  if (slotPast(tms[ri], Date.now())) return;
+  const x0 = e.clientX, y0 = e.clientY;
+  const pend = { t: setTimeout(() => {
+    sdrag = { key: ci + ':' + ri, ci, ri, ghost: null };
+    const g = document.createElement('div'); g.className = 'sghost sc k-' + cellKind(S.sched.cols[ci].cells[ri]); g.textContent = S.sched.cols[ci].cells[ri] || ' ';
+    document.body.appendChild(g); sdrag.ghost = g; g.style.left = x0 + 'px'; g.style.top = y0 + 'px';
+    try { navigator.vibrate && navigator.vibrate(15); } catch (er) {}
+    b.classList.add('lift');
+  }, 350) };
+  const move = ev => {
+    if (!sdrag) { if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 10) stop(); return; }
+    sdrag.ghost.style.left = ev.clientX + 'px'; sdrag.ghost.style.top = ev.clientY + 'px';
+    const over = document.elementFromPoint(ev.clientX, ev.clientY), t = over && over.closest('#schedView .sc[data-sc]');
+    document.querySelectorAll('#schedView .sc.hot').forEach(x => x.classList.remove('hot'));
+    if (t && t.dataset.sc !== sdrag.key) t.classList.add('hot');
+  };
+  const up = ev => {
+    const d = sdrag; stop();
+    if (!d) return;
+    suppressSched = true; setTimeout(() => { suppressSched = false; }, 400);
+    const over = document.elementFromPoint(ev.clientX, ev.clientY), t = over && over.closest('#schedView .sc[data-sc]');
+    renderSched(V()); fitText($('#schedView'));
+    if (!t || t.dataset.sc === d.key) return;
+    const [cj, rj] = t.dataset.sc.split(':').map(Number);
+    if (slotPast(slotTimes(V(), S.sched)[rj], Date.now())) return toast('That time has passed.', true);
+    const sc = S.sched, a = sc.cols[d.ci].cells[d.ri], z = sc.cols[cj].cells[rj];
+    if (a === z) return;
+    const who = c => c.num ? 'Team ' + c.num : secName(c.sec);
+    schedEdit([{ ci: d.ci, ri: d.ri, to: z }, { ci: cj, ri: rj, to: a }],
+      d.ci === cj ? who(sc.cols[d.ci]) + ': ' + (a || 'empty') + ' moved to ' + String(sc.slots[rj].label).split(/\s*[-–]\s*/)[0]
+        : who(sc.cols[d.ci]) + ' and ' + who(sc.cols[cj]) + ' swapped at ' + String(sc.slots[rj].label).split(/\s*[-–]\s*/)[0]);
+  };
+  const block = ev => { if (sdrag) ev.preventDefault(); };
+  function stop() {
+    clearTimeout(pend.t);
+    if (sdrag && sdrag.ghost) sdrag.ghost.remove();
+    sdrag = null;
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', stop);
+    removeEventListener('touchmove', block);
+  }
+  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', stop);
+  addEventListener('touchmove', block, { passive: false });
+});
+let suppressSched = false;
+document.addEventListener('click', e => {
+  if (S.view !== 'sched' || S.settingsOpen || S.modal || S.pop) return;
+  const dp = e.target.closest('[data-sdept]');
+  if (dp) { S.schedDept = dp.dataset.sdept; LS.set('schedDept', S.schedDept); renderSched(V()); fitText($('#schedView')); return; }
+  if (e.target.closest('[data-sundo]')) { const u = S.schedUndo; S.schedUndo = null; if (u) schedEdit(u.list, 'Undo: ' + u.label, false); return; }
+  if (suppressSched) return;
+  const sp = e.target.closest('[data-sp]');
+  if (sp) { if (VIEW_ONLY) return roNote(); const [ci, ni] = sp.dataset.sp.split(':').map(Number); openSchedPerson(ci, ni); return; }
+  const c = e.target.closest('#schedView .sc[data-sc]');
+  if (c) {
+    if (VIEW_ONLY) return roNote();
+    const [ci, ri] = c.dataset.sc.split(':').map(Number);
+    if (slotPast(slotTimes(V(), S.sched)[ri], Date.now())) return toast('That time has passed.', true);
+    openSchedCell(ci, ri);
+  }
+});
+setInterval(() => { if (S.view === 'sched' && !S.settingsOpen && !document.hidden && !S.modal && !S.pop && !sdrag && !S.schedBusy) fetchSched(); }, 30000);
 
 /* ============ day picker (Daniel 12/6) ============
  * A pill at the start of the Time Tracking chips shows the app's show day. Tap it: every day of the show. Picking another
@@ -943,6 +1344,7 @@ const S = {
   server: LS.get('shotServer' + SK, null),
   pending: LS.get('shotPending' + SK, []),
   view: LS.get('shotView', 'time') === 'soon' ? 'time' : LS.get('shotView', 'time'),
+  schedDept: LS.get('schedDept', 'gates'), sched: null, schedAt: 0,
   settingsOpen: false,
   filter: LS.get('shotView', 'time') === 'soon' ? 'breaks' : 'all', q: '',
   modal: null, selKey: null, pop: null,
@@ -1037,12 +1439,14 @@ function applyOp(st, op) {
   } else if (op.type === 'postpone') {
     st.postponed = st.postponed || {};
     if (op.clear) delete st.postponed[op.id];
-    else st.postponed[op.id] = { mins: op.hold ? 0 : op.mins, hold: !!op.hold, until: op.hold ? 0 : op.until, b: op.b, night: st.activeDay, by: '', at: new Date().toISOString() };
-  } else if (op.type === 'radio' || op.type === 'scanner') {
-    // Same as kitHand_ in Code.gs: the device goes to that person (or back to base). A person can hold several.
-    const k = op.type === 'radio' ? { st: 'radios', blank: blankRadios } : { st: 'scanners', blank: blankScanners };
-    if (!st[k.st] || !st[k.st].length) st[k.st] = k.blank();
-    const r = st[k.st].find(x => x.name === op[op.type]); if (!r || r.person === (op.person || '')) return;
+    else st.postponed[op.id] = { mins: op.hold ? 0 : op.mins, hold: !!op.hold, now: !!op.now, until: op.hold ? 0 : op.until, b: op.b, night: st.activeDay, by: '', at: new Date().toISOString() };
+  } else if (op.type === 'radio' || op.type === 'scanner' || op.type === 'flashlight') {
+    // Same as kitHand_ in ShotOclock.gs: the device goes to that person (or back to base). A person can hold several.
+    const k = KIT[op.type];
+    if (!st[k.st] || !st[k.st].length) st[k.st] = kitList(st, k).map(x => Object.assign({}, x));
+    let r = st[k.st].find(x => x.name === op[op.type]);
+    if (!r) { r = { name: op[op.type], person: '', since: '' }; st[k.st].push(r); }
+    if (r.person === (op.person || '')) return;
     r.person = op.person || ''; r.since = op.ts;
   } else if (op.type === 'partners') {
     // Same patch as api_setPartners in Code.gs.
@@ -1104,7 +1508,7 @@ function queue(op) {
   S.pending.push(op); LS.set('shotPending' + SK, S.pending);
   flush();
 }
-const FN = { punch:'api_punch', edit:'api_editTimes', place:'api_place', radio:'api_radio', scanner:'api_scanner', partners:'api_setPartners', moveoff:'api_moveOff', hide:'api_hide', unhide:'api_unhide', postpone:'api_postpone' };
+const FN = { punch:'api_punch', edit:'api_editTimes', place:'api_place', radio:'api_radio', scanner:'api_scanner', flashlight:'api_flashlight', partners:'api_setPartners', moveoff:'api_moveOff', hide:'api_hide', unhide:'api_unhide', postpone:'api_postpone' };
 async function flush() {
   if (S.flushing || !S.pending.length) return;
   S.flushing = true; syncDot();
@@ -1134,7 +1538,7 @@ async function poll() {
     const res = await call('api_getState', S.server ? S.server.version : '');
     S.online = true;
     if (res && res.bridge) { S.bridge = res.bridge; bridgePill(); }
-    if (res && !res.same) { setServer(res); renderAll(); if (S.viewDay) fetchDay(S.viewDay.day); }
+    if (res && !res.same) { setServer(res); if (S.view === 'sched') fetchSched(); renderAll(); if (S.viewDay) fetchDay(S.viewDay.day); }
   } catch (e) { S.online = false; }
   S.polling = false; syncDot();
 }
@@ -1205,7 +1609,7 @@ function renderAll() {
   if (VIEW_ONLY) S.settingsOpen = false;
   $('#gearBtn').classList.toggle('hidden', VIEW_ONLY);
   document.body.classList.toggle('viewonly', VIEW_ONLY);
-  $('#evSub').textContent = (VIEW_ONLY ? 'View only · ' : '') + (S.settingsOpen ? 'Settings' : S.view === 'time' ? 'Time Tracking' : S.view === 'radio' ? 'Radios' : S.view === 'scanner' ? 'Scanners' : 'Staff Placements') + (today ? ' · ' + today.label : '');
+  $('#evSub').textContent = (VIEW_ONLY ? 'View only · ' : '') + (S.settingsOpen ? 'Settings' : S.view === 'time' ? 'Time Tracking' : S.view === 'radio' ? 'Radios' : S.view === 'scanner' ? 'Scanners' : S.view === 'flashlight' ? 'Flashlights' : S.view === 'sched' ? 'Schedule' : 'Staff Placements') + (today ? ' · ' + today.label : '');
   $('#dayNote').textContent = st.dayBlocked || '';
   $('#dayNote').classList.toggle('hidden', !st.dayBlocked || S.settingsOpen);
   $('#gearBtn').innerHTML = S.settingsOpen ? I.back : I.gear;
@@ -1214,14 +1618,20 @@ function renderAll() {
   $('#tabPlace').className = 'place' + ((!S.settingsOpen && S.view === 'place') ? ' on' : '');
   $('#tabRadio').className = 'radio' + ((!S.settingsOpen && S.view === 'radio') ? ' on' : '');
   $('#tabScanner').className = 'scanner' + ((!S.settingsOpen && S.view === 'scanner') ? ' on' : '');
+  $('#tabFlash').className = 'flashlight' + ((!S.settingsOpen && S.view === 'flashlight') ? ' on' : '');
+  if (S.view === 'sched' && !schedOn(st)) { S.view = 'place'; LS.set('shotView', 'place'); }   // switched off in Settings
+  $('#tabSched').className = 'sched' + (schedOn(st) ? '' : ' hidden') + ((!S.settingsOpen && S.view === 'sched') ? ' on' : '');
   $('#timeView').classList.toggle('hidden', S.settingsOpen || S.view !== 'time');
   $('#placeView').classList.toggle('hidden', S.settingsOpen || S.view !== 'place');
   $('#radioView').classList.toggle('hidden', S.settingsOpen || S.view !== 'radio');
   $('#scannerView').classList.toggle('hidden', S.settingsOpen || S.view !== 'scanner');
+  $('#flashView').classList.toggle('hidden', S.settingsOpen || S.view !== 'flashlight');
+  $('#schedView').classList.toggle('hidden', S.settingsOpen || S.view !== 'sched');
   $('#setView').classList.toggle('hidden', !S.settingsOpen);
   if (S.settingsOpen) renderSettings(st);
   else if (S.view === 'time') renderTime(st);
   else if (kitView()) renderKit(st, kitView());
+  else if (S.view === 'sched') renderSched(st);
   else renderPlace(st);
   if (S.modal) renderModal();
   syncDot();
@@ -1328,6 +1738,7 @@ function breakSub(t, now) {
 }
 /** Scheduled time (ms) of a clocked-in person's next break, from their team on the placements schedule. 0 = none. */
 function schedDue(st, p) {
+  if (p.pp && p.pp.now) return p.pp.until;   // Break now (12/6): due in 5 minutes, schedule or not
   const pairs = st.pairs || [];
   const team = pairs.find(x => x.kind === 'team' && (x.members || []).some(m => m.id === p.id));
   const m = team && team.members.find(m => m.id === p.id);
@@ -1555,6 +1966,18 @@ function renderModal() {
       + `<div class="row2"><button class="big ${m.clockingOut ? 'pink' : 'blue'}" data-act="saveEdit">${I.check}${m.clockingOut ? 'Save & Clock Out' : 'Save Times'}</button><button class="big ghost" data-act="close">Cancel</button></div>`;
   }
 
+  else if (m.step === 'gear') {
+    armIdle(180000);
+    const rows = ['radio', 'scanner', 'flashlight'].map(key => {
+      const k = KIT[key], mine = m.gear.filter(x => x.k === key);
+      if (!mine.length) return `<div class="grow none">${I[k.icon]}<span><small>${k.Cap}</small><b>None</b></span></div>`;
+      return mine.map(x => { const ok = m.ret[key + ':' + x.name];
+        return `<button class="grow ${ok ? 'ok' : ''}" data-act="gret" data-k="${key}" data-n="${esc(x.name)}">${I[k.icon]}<span><small>${k.Cap}</small><b>${esc(x.name)}</b></span><i>${ok ? I.check + 'Returned' : 'Tap when returned'}</i></button>`; }).join('');
+    }).join('');
+    body = `<div class="done gdone">${m.done.html}</div><div class="gear"><div class="gh">Mark what they turned in</div>${rows}</div>
+      <button class="big blue" data-act="gdone">${I.check}Done</button>`;
+  }
+
   else if (m.step === 'done') {
     const d = m.done;
     let secs = 3;
@@ -1609,6 +2032,12 @@ function punch(action) {
   queue({ type: 'punch', id: p.id, action, ts: ts2, tcp: m.tcp || 'ok' });
   showDone(action, ts2, lateBy, p, plan);
 }
+/** What someone still holds: [{ k: 'radio', name: 'GS 4' }, ...]. */
+function gearOf(st, id) {
+  const out = [];
+  ['radio', 'scanner', 'flashlight'].forEach(key => kitList(st, KIT[key]).forEach(r => { if (r.person === id) out.push({ k: key, name: r.name }); }));
+  return out;
+}
 function showDone(action, ts, lateBy, p, plan) {
   let html = '';
   const badge = (c, ic) => `<div class="badge" style="background:var(--${c})">${ic}</div>`;
@@ -1629,6 +2058,11 @@ function showDone(action, ts, lateBy, p, plan) {
   if (action === 'out' || action === 'editOut') html = badge('green', I.check) + `<h2>You're clocked out</h2><div class="dtime">${fmtT(ts)}</div><div class="dt">Thanks for tonight, ${esc(p.first || p.name)}!</div>`;
   if (action === 'saved') html = badge('green', I.check) + `<h2>Times saved</h2><div class="dt">${esc(p.show || p.name)}</div>`;
   if (plan) { go('where', { done: { html }, plan }); return; }   // back from break: where do they go now?
+  // Clocked out (12/6, Daniel): mark what they turn in. Their radio, scanner and flashlight, with the number of each.
+  if (action === 'out' || action === 'editOut') {
+    const gear = gearOf(V(), p.id);
+    if (gear.length) { go('gear', { done: { html }, gear, ret: {} }); return; }
+  }
   go('done', { done: { html } });
 }
 
@@ -1661,6 +2095,13 @@ document.addEventListener('click', e => {
   }
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act;
+  if (act === 'gret') {   // returned (tap again if it was a mistake: back to them)
+    const key = a.dataset.k, n = a.dataset.n, id = key + ':' + n, back = !m.ret[id];
+    m.ret[id] = back;
+    queue({ type: key, [key]: n, person: back ? '' : m.id, ts: new Date().toISOString() });
+    renderModal(); return;
+  }
+  if (act === 'gdone') { closeModal(); return; }
   if (act === 'tcp') { m.tcp = TCP_NEXT[m.tcp || 'ok']; renderModal(); return; }
   if (act === 'close') closeModal();
   else if (act === 'in' || act === 'break' || act === 'return') punch(act);
@@ -1775,6 +2216,7 @@ function backLabel(back, now) {
 function breakDue(m, team, per) {
   const b = (team && team.breaks) || {};
   const list = b[m.tag] || b.X || b.A || [];
+  if (per.pp && per.pp.now) return per.pp.until;   // Break now (12/6)
   const mins = list[breaksTaken(per.t)];
   if (mins == null) return 0;
   if (per.pp) return per.pp.hold ? 0 : per.pp.until;   // postponed: the new time, or no ring at all while on hold
@@ -2265,12 +2707,15 @@ document.addEventListener('click', e => {
  */
 const KIT = {
   radio: { key: 'radio', names: RADIO_NAMES, st: 'radios', one: 'radio', many: 'radios', q: 'rq', root: '#radioView', icon: 'radio' },
-  scanner: { key: 'scanner', names: SCANNER_NAMES, st: 'scanners', one: 'scanner', many: 'scanners', q: 'sq', root: '#scannerView', icon: 'scan' },
+  scanner: { key: 'scanner', names: SCANNER_NAMES, st: 'scanners', one: 'scanner', many: 'scanners', q: 'sq', root: '#scannerView', icon: 'scan', Cap: 'Scanner' },
+  flashlight: { key: 'flashlight', names: FLASH_NAMES, st: 'flashlights', one: 'flashlight', many: 'flashlights', q: 'fq', root: '#flashView', icon: 'flash', Cap: 'Flashlight' },
 };
+KIT.radio.Cap = 'Radio';
 const kitView = () => KIT[S.view] || null;
 function kitList(st, k) {
   const have = {}; (st[k.st] || []).forEach(r => { have[r.name] = r; });
-  return k.names.map(n => have[n] || { name: n, person: '', since: '' });
+  const names = (st.kitNames && st.kitNames[k.key] && st.kitNames[k.key].length) ? st.kitNames[k.key] : k.names;
+  return names.map(n => have[n] || { name: n, person: '', since: '' });
 }
 const radioList = st => kitList(st, KIT.radio);
 /** A device chip: drag it onto a person, or back to the At Base panel. */
@@ -2593,7 +3038,7 @@ function openPostpone(id) {
   const t = ms => fmtT(new Date(ms).toISOString());
   const pp = p.pp, base = schedDue(st, Object.assign({}, p, { pp: null }));
   const nm = p.show || p.name, first = nm.split(' ')[0];
-  const cur = pp ? (pp.hold ? 'Break on hold' + (pp.by ? ' · by ' + esc(pp.by) : '') : 'Break postponed to <b>' + t(pp.until) + '</b>' + (pp.by ? ' · by ' + esc(pp.by) : ''))
+  const cur = pp && pp.now ? 'Break now: due <b>' + t(pp.until) + '</b>' + (pp.by ? ' · by ' + esc(pp.by) : '') : pp ? (pp.hold ? 'Break on hold' + (pp.by ? ' · by ' + esc(pp.by) : '') : 'Break postponed to <b>' + t(pp.until) + '</b>' + (pp.by ? ' · by ' + esc(pp.by) : ''))
     : base ? 'Break due <b>' + t(base) + '</b>' : 'No break on the schedule';
   popOpen(`<div class="mname">${esc(nm)}</div><div class="msub">${cur}${pp && base ? '<br>Scheduled for ' + t(base) : ''}</div>
     ${pp ? `<button class="big green" data-pact="clear">Back on schedule</button>` : ''}
@@ -2738,7 +3183,7 @@ function histDay(r) {
   const bar = x => `<div class="phbar${x.zone === 'Break' ? ' brk' : /^(Available|Not saved)$/.test(x.zone) ? ' off' : ''}"><span class="phz">${esc(x.zone)}</span><span class="pht">${durTxt(x.mins)}</span><i style="width:${Math.max(4, Math.round(x.mins / max * 100))}%"></i></div>`;
   const kit = (list, one) => list && list.length ? list.map(k => `<div class="phk"><b>${esc(one)} ${esc(k.item)}</b><span>${hmA(k.out)} to ${k.back ? hmA(k.back) : 'not returned'}</span></div>`).join('')
     : `<div class="swnote">No ${one.toLowerCase()}.</div>`;
-  const ICON = { punch: '⏱', place: '📍', radio: '📻', scanner: '📟' };
+  const ICON = { punch: '⏱', place: '📍', radio: '📻', scanner: '📟', flashlight: '🔦' };
   return `<div class="phsum">${t.in ? 'In ' + hmA(t.in) : 'No clock-in'}${brk.length ? ' · Break ' + brk.join(', ') : ''}${t.out ? ' · Out ' + hmA(t.out) : r.live ? ' · Still on' : ''}</div>`
     + (r.position ? `<div class="phpos">${esc(r.position)}</div>` : '')
     + `<div class="phsec">Time in each placement${sum ? ' · <em>' + durTxt(sum) + ' worked</em>' : ''}</div>`
@@ -2746,7 +3191,7 @@ function histDay(r) {
     + (r.approx ? `<div class="phwarn">${noZone ? 'No placement was saved for this night (placements are cleared at the end of the night). '
       : 'Only the last placement of the night was saved before ' + esc(dayTxt(r.logStart)) + ', so this shows that one placement' + (r.last && r.last.at ? ' (set ' + hmA(r.last.at) + ')' : '') + '. '}Every move is logged from ${esc(dayTxt(r.logStart))} on.</div>` : '')
     + ((r.segs || []).length > 1 ? `<div class="phsec">Placements</div>` + r.segs.map(s => `<div class="phseg"><span>${hmA(s.from)} to ${hmA(s.to)}</span><b>${esc(nm(s.zone))}</b><em>${durTxt(s.mins)}</em></div>`).join('') : '')
-    + `<div class="phsec">Radios</div>${kit(r.radios, 'Radio')}<div class="phsec">Scanners</div>${kit(r.scanners, 'Scanner')}`
+    + `<div class="phsec">Radios</div>${kit(r.radios, 'Radio')}<div class="phsec">Scanners</div>${kit(r.scanners, 'Scanner')}${(r.flashlights || []).length ? `<div class="phsec">Flashlights</div>${kit(r.flashlights, 'Flashlight')}` : ''}`
     + `<div class="phsec">Event log</div>` + ((r.log || []).length ? `<div class="phlog">${r.log.map(x => `<div><span>${hmA(x.t)}</span><i>${ICON[x.kind] || '•'}</i><b>${esc(x.text)}${x.by ? `<em> · ${esc(x.by)}</em>` : ''}</b></div>`).join('')}</div>` : `<div class="swnote">Nothing logged.</div>`);
 }
 const dayTxt = key => { const d = new Date(String(key) + 'T12:00:00'); return isNaN(d) ? String(key) : d.toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric' }).replace(',', ''); };
@@ -3054,6 +3499,10 @@ $('#tabTime').innerHTML = I.clock + 'Time Tracking';
 $('#tabPlace').innerHTML = I.map + 'Staff Placements';
 $('#tabRadio').innerHTML = I.radio + 'Radios';
 $('#tabScanner').innerHTML = I.scan + 'Scanners';
+$('#tabFlash').innerHTML = I.flash + 'Flashlights';
+$('#tabSched').innerHTML = I.cal + 'Schedule';
+$('#tabFlash').onclick = () => { if (S.edit) savePartners(); S.view = 'flashlight'; S.settingsOpen = false; LS.set('shotView', 'flashlight'); scrollTo(0, 0); renderAll(); };
+$('#tabSched').onclick = () => { if (S.edit) savePartners(); S.view = 'sched'; S.settingsOpen = false; S.schedScrolled = false; S.schedTop = null; LS.set('shotView', 'sched'); scrollTo(0, 0); fetchSched(); renderAll(); };
 $('#tabScanner').onclick = () => { if (S.edit) savePartners(); S.view = 'scanner'; S.settingsOpen = false; LS.set('shotView', 'scanner'); scrollTo(0, 0); renderAll(); };
 $('#tabTime').onclick = () => { if (S.edit) savePartners(); S.view = 'time'; S.settingsOpen = false; LS.set('shotView', 'time'); scrollTo(0, 0); renderAll(); };
 $('#tabPlace').onclick = () => { if (S.edit) savePartners(); S.view = 'place'; S.settingsOpen = false; LS.set('shotView', 'place'); scrollTo(0, 0); renderAll(); };

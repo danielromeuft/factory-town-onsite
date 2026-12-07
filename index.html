@@ -227,6 +227,11 @@ nav button.on{color:var(--blue);background:var(--blue-t)}
 .bigset.red{background:var(--red);color:#fff;border-color:var(--red)}
 .bigset.green{background:var(--green);color:#fff;border-color:var(--green)}
 .bigset.dark{background:var(--brand);color:#fff;border-color:var(--brand)}
+/* v86: Rename radios, scanners and flashlights */
+.seg{display:flex;gap:6px;background:var(--soft);padding:4px;border-radius:14px;margin:8px 0 14px}
+.seg button{flex:1;padding:11px 6px;border-radius:11px;font-weight:800;font-size:16px}
+.seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+input.ren{width:100%;font-size:18px;font-weight:600;border:0;background:transparent;padding:4px 0;outline:none;color:inherit}
 /* v85: Audit Hours choices, a bold line over a small one, left aligned */
 .bigset.aopt{flex-direction:column;align-items:flex-start;text-align:left;gap:3px;padding:14px 18px}
 .aopt small{font-size:15px;font-weight:600;color:var(--muted);line-height:1.3}.bigset.dark.aopt small{color:rgba(255,255,255,.82)}
@@ -599,7 +604,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '85';
+const APP_VERSION = '86';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -2342,6 +2347,8 @@ function openSettings(from) {
     const assign = lead && st ? ios.sec('Assignments',
       ios.row('Return all radios to base', { id: 'sRadios', cls: 'blue' }) +
       ios.row('Return all scanners to base', { id: 'sScanners', cls: 'blue' }) +
+      ios.row('Return all flashlights to base', { id: 'sFlash', cls: 'blue' }) +
+      ios.row('Rename radios, scanners and flashlights', { id: 'sRename', chev: true }) +
       ios.row('Clear all placements', { id: 'sClear', cls: 'red' })) : '';
     const switches = ios.sec('',
       ios.row('Notifications', { tog: 'sPush', on: ps === 'on', off: ps === 'none' || ps === 'blocked',
@@ -2351,6 +2358,8 @@ function openSettings(from) {
       ios.row('Schedule tab', { val: set.scheduleTabOverride || 'Auto', sel: ios.sel('sSched', [['', 'Auto']].concat((set.scheduleTabs || []).map(t => [t, t])), set.scheduleTabOverride || '') }) +
       ios.row('Breaks per shift', { val: mb || 'Auto (' + st.maxBreaks + ')', sel: ios.sel('sMb', [['', 'Auto'], ['1', '1 break'], ['2', '2 breaks']], mb) }) +
       ios.row('Refresh Partners', { id: 'sPartners', cls: 'blue' }) +
+      ios.row('Schedule (test)', { tog: 'sSchedTest', on: !!set.schedTest, sub: 'Schedule tab next to Staff Placements on every device, synced with the Master Timesheet' }) +
+      ios.row('Remove Schedule test', { id: 'sSchedRevert', cls: 'red', sub: 'Puts back every schedule cell the app changed and turns the tab off' }) +
       ios.row('Sync with Timesheet', { id: 'sSync', cls: 'blue' }) +
       (set.signOutBtn !== false ? ios.row('Send Sign Out Sheet', { id: 'sSignOut', cls: 'blue' }) : '') +
       (lastDay && !st.closedOut ? ios.row('Close Out ' + ((st.event || {}).name || 'Show'), { id: 'sClose', cls: 'blue' }) : ''),
@@ -2448,11 +2457,24 @@ function openSettings(from) {
       () => socRun('api_sendSignOut', 'Making the sign out sheet…', undefined, 'sSignOut')));
     on('sClose', () => {
       const days = (T.soc.days || []).map(d => d.label).join(', ');
-      ask('Close out ' + ((T.soc.event || {}).name || 'this show') + '?', 'Syncs every punch to the Master Timesheet, then hides every sheet except the day timesheets (' + days + '). Radios and scanners must be back at base.', 'Close out', 'red',
+      ask('Close out ' + ((T.soc.event || {}).name || 'this show') + '?', 'Syncs every punch to the Master Timesheet, then hides every sheet except the day timesheets (' + days + '). Radios, scanners and flashlights must be back at base.', 'Close out', 'red',
         () => socRun('api_closeOut', 'Closing out the show…', undefined, 'sClose'));
     });
     on('sRadios', () => ask('Return all radios to base?', 'Use this at the start or end of the night.', 'Return', 'dark', () => socRun('api_radiosToBase', 'Returning radios…', undefined, 'sRadios')));
     on('sScanners', () => ask('Return all scanners to base?', 'Use this at the start or end of the night.', 'Return', 'dark', () => socRun('api_scannersToBase', 'Returning scanners…', undefined, 'sScanners')));
+    on('sFlash', () => ask('Return all flashlights to base?', 'Use this at the start or end of the night.', 'Return', 'dark', () => socRun('api_flashlightsToBase', 'Returning flashlights…', undefined, 'sFlash')));
+    on('sRename', () => { T.y = $('#setSheet').scrollTop; openRename(draw, T); });
+    // v86 (Daniel 12/6, server BUILD 74): Schedule tab test switch, and the way back out of it.
+    on('sSchedTest', () => {
+      const was = !!((T.soc && T.soc.settings) || {}).schedTest;
+      if (test) return toast('Test mode: the live show was not changed. The sample night has the Schedule tab on.');
+      ask(was ? 'Turn off the Schedule tab?' : 'Turn on the Schedule tab?',
+        was ? 'The tab goes away on every device. Changes already made stay on the Master Timesheet; Remove Schedule test puts them back.'
+          : 'Adds a Schedule tab next to Staff Placements on every device. Changes go to tonight\'s grid on the Master Timesheet one cell at a time, and every change is logged. Remove Schedule test puts every changed cell back.',
+        was ? 'Turn off' : 'Turn on', 'dark', () => socRun('api_saveSettings', '', { schedTest: !was }));
+    });
+    on('sSchedRevert', () => ask('Remove the Schedule test?', 'Every schedule cell the app changed goes back to what it was (a cell someone changed again since is left alone), Break now timers are cleared, and the Schedule tab goes away on every device.', 'Remove', 'red',
+      () => socRun('api_schedRevert', 'Putting the schedule back…', undefined, 'sSchedRevert')));
     on('sClear', () => ask('Clear all placements?', 'Every team goes back to Available.', 'Clear', 'red', () => socRun('api_clearPlacements', 'Clearing placements…', undefined, 'sClear')));
     onChange('sMb', v => socRun('api_saveSettings', '', { maxBreaks: v }));
     onChange('sSched', v => { const p = socRun('api_saveSettings', '', { scheduleTab: v }); if (p) p.then(() => socRun('api_refreshSchedule', '')); });
@@ -2477,6 +2499,39 @@ function openSettings(from) {
   callSoc('api_getState', '').then(st => { if (st && st.people) T.soc = st; else T.socErr = 'Could not load Shot O\'clock'; redraw(); })
     .catch(() => { T.socErr = 'Could not load Shot O\'clock'; redraw(); });
   callSoc('api_bridgeStatus').then(r => { T.seen = (r && r.lastSeen) || ''; redraw(); }).catch(() => {});
+}
+
+/** Settings > Rename radios, scanners and flashlights (v86, Daniel 12/6). Whoever holds an item keeps it; earlier
+ *  nights keep the names they had. Names come from Shot O'clock (st.kitNames, server BUILD 74). */
+function openRename(back, T) {
+  const soc = T.soc || {}, kits = [['radio', 'Radios'], ['scanner', 'Scanners'], ['flashlight', 'Flashlights']];
+  T.rk = T.rk || 'radio';
+  const names = (soc.kitNames || {})[T.rk] || [];
+  const again = () => openRename(back, T);
+  $('#modal').innerHTML = '<div class="overlay" id="ov"><div class="sheet ios-sheet" id="renSheet">' +
+    '<button class="ios-back" id="rBack">' + I.chev + 'Settings</button><button class="close" id="mx">' + I.x + '</button><div class="mname">Rename</div>' +
+    '<div class="seg">' + kits.map(([k, l]) => '<button class="' + (T.rk === k ? 'on' : '') + '" data-rk="' + k + '">' + l + '</button>').join('') + '</div>' +
+    (names.length ? '<div class="ios-g">' + names.map(n => '<label class="ios-r"><span class="l"><input class="ren" data-from="' + esc(n) + '" value="' + esc(n) + '" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false"></span></label>').join('') + '</div>'
+      : '<div class="ios-f">' + (soc.people ? 'Needs the new Shot O\'clock server.' : 'Loading…') + '</div>') +
+    '<div class="ios-f">Whoever has one keeps it under the new name. Earlier nights keep the old names.</div>' +
+    '<button class="bigset dark" id="rSave">Save</button></div></div>';
+  $('#mx').onclick = () => { $('#modal').innerHTML = ''; if (setFrom === 'shot') location.href = 'shotoclock.html'; };
+  $('#ov').onclick = e => { if (e.target.id === 'ov') $('#mx').onclick(); };
+  $('#rBack').onclick = back;
+  document.querySelectorAll('[data-rk]').forEach(b => { b.onclick = () => { T.rk = b.dataset.rk; again(); }; });
+  $('#rSave').onclick = () => {
+    const ch = {};
+    document.querySelectorAll('input.ren').forEach(i => { const v = i.value.replace(/\s+/g, ' ').trim(); if (v !== i.dataset.from) ch[i.dataset.from] = v; });
+    if (!Object.keys(ch).length) return toast('Nothing changed.');
+    if (Object.values(ch).some(v => !v)) return toast('Every one needs a name.');
+    if (testOn()) return toast('Test mode: the live show was not changed.');
+    const b = $('#rSave'); b.disabled = true; b.textContent = 'Saving…';
+    callSoc('api_kitRename', { kit: T.rk, names: ch }).then(r => {
+      if (r && r.state) T.soc = r.state;
+      toast((r && r.msg) || 'Saved.', r && r.ok === false ? 6000 : 4000);
+      if ($('#renSheet')) again();
+    }).catch(() => { toast('No connection. Try again.'); if ($('#renSheet')) again(); });
+  };
 }
 
 /** Settings > Developer Settings (developer codes only): switches first, then the one-off actions. */
