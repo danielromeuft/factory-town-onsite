@@ -606,7 +606,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '94';
+const APP_VERSION = '95';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -3317,7 +3317,8 @@ function wbUpgHtml() {
 }
 function wbUpgRow(q) {
   const open = q.status === 'Open', done = q.status === 'Released';
-  return '<button class="wb-row wb-req' + (open ? ' open' : '') + '" data-req="' + q.n + '" style="--fc:' + (open ? '#b45309' : done ? '#16a34a' : UPG_COLOR) + '"><i></i><div><b>' +
+  // 12/7 (Daniel): acknowledged = blue, like band requests; released = green.
+  return '<button class="wb-row wb-req' + (open ? ' open' : done ? ' done' : ' ack') + '" data-req="' + q.n + '" style="--fc:' + (open ? '#b45309' : done ? '#16a34a' : '#2563eb') + '"><i></i><div><b>' +
     'VIP upgrades selling out' + (q.left == null ? '' : ' · ' + upgLeft(q)) + '</b><span>' + esc('Asked ' + fmtT(q.at) + ' by ' + q.by + (q.note ? ' · ' + q.note : '')) + '</span>' +
     '<span class="st">' + (open ? 'Waiting for Daniel, Aria or Gabriel' : done ? esc('More released by ' + q.fulBy + ' at ' + fmtT(q.fulAt) + (q.fulQty ? ' · +' + wbFmt(q.fulQty) : '')) : esc('Acknowledged by ' + q.ackBy + ' at ' + fmtT(q.ackAt))) + '</span></div>' +
     '<em>' + (open ? (notifyOn() ? 'Ack' : '…') : I.check) + '</em></button>';
@@ -3326,7 +3327,7 @@ function wbUpgRow(q) {
 function wbUpgDetail(q) {
   const open = q.status === 'Open', done = q.status === 'Released', mine = notifyOn();
   $('#modal').innerHTML = '<div class="overlay" id="ov"><div class="sheet"><button class="close" id="mx">' + I.x + '</button>' +
-    '<div class="mname" style="color:' + (open ? '#b45309' : done ? 'var(--green)' : UPG_COLOR) + '">VIP upgrades selling out</div>' +
+    '<div class="mname" style="color:' + (open ? '#b45309' : done ? 'var(--green)' : '#2563eb') + '">VIP upgrades selling out</div>' +
     '<div class="msub">Request #' + q.n + ' · ' + (open ? 'Waiting' : done ? 'More upgrades released' : 'Acknowledged') + '</div>' +
     '<div class="kv"><div class="tr"><span>Allotments left</span><b>' + (q.left == null ? 'Not given' : wbFmt(q.left)) + '</b></div>' +
     '<div class="tr"><span>Asked by</span><b>' + esc(q.by) + '</b></div><div class="tr"><span>Asked at</span><b>' + esc(fmtWhenMs(q.at)) + '</b></div>' +
