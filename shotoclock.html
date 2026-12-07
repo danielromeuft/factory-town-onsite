@@ -859,7 +859,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '96';
+const BUILT_VERSION = '97';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -2763,6 +2763,7 @@ function savePartners() {
   renderAll();
 }
 function renderPlace(st) {
+  if (schedOn(st) && !S.schedLoading && (!S.sched || Date.now() - (S.schedAt || 0) > 60000)) fetchSched();   // board moves vs. schedule (12/7)
   $('#placeView').classList.toggle('editing', !!S.edit);
   if (S.edit) { renderEdit(st); return; }
   const today = (st.days || []).find(d => d.key === st.activeDay);
@@ -2821,8 +2822,51 @@ function place(key, zone) {
   const it = placeItems(V()).find(x => x.key === key);
   if (!it || it.grey || (it.zone || '') === (zone || '')) { S.selKey = null; renderAll(); return; }
   S.selKey = null;
+  const ask = zone && schedAskFor(V(), key, zone);
+  if (ask) { renderAll(); return schedAskMove(key, zone, ask); }
   queue({ type: 'place', key, zone: zone || '' });
   renderAll();
+}
+/* ---- Board move vs. schedule (Daniel 12/7): a team dropped on a spot that is not what the schedule has them at right
+ * now (a North Gate team moved to South Gate) gets a pop-up: change the schedule too for now (30 min), until their
+ * next break, or for the rest of the night (same as the Schedule tab), or move without changing the schedule.
+ * Only with the Schedule tab on, for a whole team (a partner split off alone shares the team's column), when the
+ * schedule has them at a working spot now (not a break, Check-in, Meeting, Egress), and the spot is one of the
+ * schedule's positions (Stage 3 or Gallery are not, so those just move). ---- */
+function schedAskFor(st, key, zone) {
+  if (VIEW_ONLY || !schedOn(st) || !S.sched || !S.sched.cols) return null;
+  const pair = (st.pairs || []).find(p => p.key === key);
+  if (!pair || pair.kind !== 'team') return null;
+  const sc = S.sched, first = n => normKey(String(n || '').split(/\s+/)[0]);
+  const mem = (pair.members || []).map(m => first(m.n)).filter(Boolean);
+  let ci = pair.num ? sc.cols.findIndex(c => String(c.num).trim() === String(pair.num).trim()) : -1;
+  if (ci < 0 && mem.length) ci = sc.cols.findIndex(c => c.names.length && c.names.every(n => mem.indexOf(first(n)) >= 0));
+  if (ci < 0) return null;
+  const now = Date.now(), ri = slotTimes(st, sc).findIndex(t => t.a != null && t.a <= now && now < t.b);
+  if (ri < 0) return null;
+  const c = sc.cols[ci], x = c.cells[ri];
+  if (!x || isBreakCell(x) || fixedCell(x) || mergedRows(sc).has(ri) || zoneFor(x) === zone) return null;
+  const to = ((sc.listed && sc.listed.length ? sc.listed : sc.options) || []).find(o => !isBreakCell(o) && !fixedCell(o) && zoneFor(o) === zone);
+  return to ? { ci, ri, from: x, to, team: c.num ? 'Team ' + c.num : secName(c.sec) } : null;
+}
+function schedAskMove(key, zone, a) {
+  const c = S.sched.cols[a.ci];
+  popOpen(`<div class="mname">${esc(a.team)} to ${esc(zone)}</div>
+    <div class="msub">${esc(c.names.join(' & ') || a.team)} ${c.names.length > 1 ? 'are' : 'is'} at <b>${esc(a.from)}</b> on the schedule right now. Change the schedule too?</div>
+    <button class="big blue" data-pact="one">${I.clock}For now (30 min)</button>
+    <button class="big blue" data-pact="next">${I.clock}Until their next break</button>
+    <button class="big blue" data-pact="rest">${I.clock}For the rest of the night</button>
+    <button class="big ghost" data-pact="none">${I.map}Move, don't change the schedule</button>`, act => {
+    if (['one', 'next', 'rest', 'none'].indexOf(act) < 0) return;
+    popClose();
+    queue({ type: 'place', key, zone });
+    renderAll();
+    if (act === 'none') return toast(a.team + ' to ' + zone + '. The schedule is unchanged.');
+    const sc = S.sched, ci = sc && sc.cols[a.ci] === c ? a.ci : -1;
+    if (ci < 0) return toast('Moved. The schedule changed meanwhile, so it was not updated: change it on the Schedule tab.', true);
+    schedEdit(spanRows(c.cells, a.ri, act, true).map(j => ({ ci, ri: j, to: a.to })),
+      a.team + ' to ' + a.to + (act === 'rest' ? ' for the rest of the night' : act === 'next' ? ' until the next break' : ' for 30 min') + ' (board)');
+  });
 }
 
 /* drag and drop (touch + mouse via pointer events) + tap-to-place */
