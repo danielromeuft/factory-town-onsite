@@ -154,6 +154,13 @@ nav button.hidden{display:none}
 .sc{position:relative}
 .sc.saving::after{content:'';position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#4338ca;animation:spulse 1s ease-in-out infinite}
 @keyframes spulse{50%{opacity:.2}}
+/* Name drag in the header (12/7) */
+.sgrid th.team.hot{box-shadow:inset 0 0 0 3px #4338ca;background:#eef2ff}
+.sgrid th.team.gapr{box-shadow:inset -5px 0 0 #16a34a}
+.sgrid .tn.hot{border-color:#4338ca;box-shadow:0 0 0 3px #c7d2fe}.sgrid .tn.lift{opacity:.35}
+#schedView.pbusy thead .tn{animation:spulse 1s ease-in-out infinite}
+.nghost{position:fixed;z-index:200;pointer-events:none;transform:translate(-50%,-70%) scale(1.06);background:#fff;border:2px solid #4338ca;border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px;box-shadow:0 12px 30px rgba(0,0,0,.25);white-space:nowrap;text-align:center}
+.nghost i{display:block;font-style:normal;font-size:11px;color:#4338ca;font-weight:800}
 .sc.k-gate{background:#dbeafe;color:#1e3a8a}.sc.k-brk{background:#e6e6e6;color:#3d3d3d}.sc.k-dir{background:#b7e1cd;color:#0b5e3a}
 .sc.k-roam{background:#e6cff2;color:#5a3286}.sc.k-oasis{background:#d9f2e6;color:#0b5e3a}.sc.k-gs{background:#c6dbe1;color:#215a6c}
 .sc.k-fix{background:#d9d9d9;color:#000}.sc.k-other{background:#f5f5f4;color:#44403c}.sc.k-empty{background:#fff;border:2px dashed #e2e8f0;color:#94a3b8}
@@ -873,7 +880,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '98';
+const BUILT_VERSION = '99';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -1058,6 +1065,30 @@ const Mock = (() => {
       save(); return { ok:true, sched: api.api_schedule(), state: clone(db) };
     },
 
+    // Names on the Schedule tab (12/7), like api_schedPeople in ShotOclock.gs.
+    api_schedPeople(op) {
+      if (!db.sched) db.sched = mockSched();
+      const g = db.sched, A = g.cols.find(c => c.c === op.c), B = g.cols.find(c => c.c === op.to);
+      if (!A || !B || A.all.indexOf(op.n) < 0 || (op.kind === 'swap' && B.all.indexOf(op.tn) < 0)) return { ok:false, msg:'The schedule changed. It is up to date now: try again.', sched: api.api_schedule() };
+      const pairOf = c => db.pairs.find(p => p.kind === 'team' && c.num && String(p.num) === String(c.num));
+      const pid = n => (db.people.find(p => p.first === n) || {}).id || '';
+      const setMem = (c, names) => { c.all = names; c.names = names; c.label = names.join(' & ');
+        const p = pairOf(c); if (p) { p.members = names.map((m, i) => ({ n: m, id: pid(m), tag: i === 0 ? 'A' : i === 1 ? 'B' : 'X' })); p.label = names.join(' & ') || 'Team ' + c.num; } };
+      let msg;
+      if (op.kind === 'swap') { setMem(A, A.all.map(q => q === op.n ? op.tn : q)); setMem(B, B.all.map(q => q === op.tn ? op.n : q)); msg = op.n + ' and ' + op.tn + ' swapped. Each took the other\'s schedule and spot.'; }
+      else if (op.kind === 'join') { setMem(A, A.all.filter(q => q !== op.n)); setMem(B, B.all.concat([op.n])); msg = op.n + ' joined ' + (B.num ? 'Team ' + B.num : B.label) + '.'; }
+      else {
+        setMem(A, A.all.filter(q => q !== op.n));
+        const i = g.cols.indexOf(B); g.cols.forEach(c => { if (c.c > B.c) c.c++; });
+        const nc = Object.assign(clone(B), { c: B.c + 1, num: '', all: [op.n], names: [op.n], label: op.n });
+        nc.cells = B.cells.map((x, ri) => ri >= g.slots.length - 2 ? '' : x);
+        g.cols.splice(i + 1, 0, nc);
+        const bp = pairOf(B);
+        db.pairs.push({ key: 'team::' + op.n.toLowerCase(), label: op.n, kind: 'team', num: '', zone: bp ? bp.zone : '', parent: '', members: [{ n: op.n, id: pid(op.n), tag: 'A' }], breaks: {} });
+        msg = op.n + ' has a new column with ' + (B.num ? 'Team ' + B.num : B.label) + '\'s schedule.';
+      }
+      save(); return { ok:true, msg, sched: api.api_schedule(), state: clone(db) };
+    },
     api_setPartners(op) { applyOp(db, Object.assign({}, op, { type:'partners' })); (op.cols || []).forEach(w => console.log('[demo] schedule column', w.key, '->', w.names.join(' / '))); save(); return { ok:true, state: clone(db) }; },
     api_saveSettings(s) { if ('scheduleTab' in s) db.settings.scheduleTabOverride = s.scheduleTab; if ('maxBreaks' in s) { db.settings.maxBreaksOverride = s.maxBreaks ? String(s.maxBreaks) : ''; } db.maxBreaks = Number(db.settings.maxBreaksOverride) || 1; save(); return { ok:true, state: clone(db) }; },
   };
@@ -1254,7 +1285,7 @@ function renderSched(st) {
       return `<button class="tn" data-sp="${c.ci}:${ni}">${p ? `<span class="savh" data-pid="${esc(p.id)}">${pic}</span>` : pic}<span class="tnn fit">${esc(n)}</span>${
         rad ? `<span class="trd" title="${esc(rad.join(', '))}">${I.radio}</span>` : ''}</button>`;
     };
-    return `<th class="team${sx(c)}"><div class="thd"><span class="tb">${esc(badge(c.num) || '•')}</span></div>${names.map(pill).join('')}</th>`; }).join('')}<th class="tcol tr">Time</th></tr>`;
+    return `<th class="team${sx(c)}" data-tc="${c.ci}"><div class="thd"><span class="tb">${esc(badge(c.num) || '•')}</span></div>${names.map(pill).join('')}</th>`; }).join('')}<th class="tcol tr">Time</th></tr>`;
   const rows = sc.slots.map((t, ri) => {
     const past = slotPast(tms[ri], now);
     const tc = `${esc(t.label.replace(/\s*[-–]\s*.*$/, ''))}${ri === nowRow ? '<i>now</i>' : ''}`;   // shown on both sides (12/6)
@@ -1272,12 +1303,13 @@ function renderSched(st) {
     ? `<div class="sundo"><span>${esc(S.schedUndo.label)}</span><button data-sundo="1">Undo</button></div>` : '';
   if (!root._grid) {
     root.innerHTML = `<div class="shead"></div><div class="swbox"></div><div class="swrap"><table class="sgrid"></table></div>
-      <div class="shelp">Tap a spot to change it. Hold a spot and drag it onto another to swap them (drag to an edge to scroll). Tap a name to Send to Break, Push break or Redeploy.</div><div class="subox"></div>`;
+      <div class="shelp">Tap a spot to change it. Hold a spot and drag it onto another to swap them (drag to an edge to scroll). Tap a name to Send to Break, Push break or Redeploy. Hold a name and drag it onto another name to swap them, onto a team to join it, or onto the green line between two columns for a new column with the left one's schedule.</div><div class="subox"></div>`;
     root._h = null; root._grid = true; root._dept = null; root._my = false;
     const w = root.querySelector('.swrap');
     w.onscroll = () => { (S.schedPos = S.schedPos || {})[root._dept] = { t: w.scrollTop, l: w.scrollLeft }; };
   }
   const wrap = root.querySelector('.swrap');
+  root.classList.toggle('pbusy', !!S.schedPeopleBusy);
   setHtml(root.querySelector('.shead'), `<div class="chips">${chips}</div>
       <div class="snote">${esc(sc.title || '')} · Changes save to the Master Timesheet; sheet edits show here within a minute.${sc.url ? ` <a href="${esc(sc.url)}" target="_blank" rel="noopener">Open the sheet</a>` : ''}</div>`);
   setHtml(root.querySelector('.swbox'), warn.length ? `<div class="swarn">${warn.slice(0, 6).map((w, i) => `<div class="swl"><span>⚠ ${w}</span><button class="swx" data-sdis="${i}" aria-label="Dismiss">×</button></div>`).join('')}${warn.length > 6 ? `<div class="swl">and ${warn.length - 6} more</div>` : ''}<button class="swall" data-sdis="all">Dismiss all</button></div>` : '');
@@ -1520,6 +1552,121 @@ document.addEventListener('pointerdown', e => {
   addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', stop);
   addEventListener('touchmove', block, { passive: false });
 });
+// Hold a name in the header and drag it (Daniel 12/7, e.g. Serena to Oasis and Lucas to VIP with Lance):
+//  onto another name: the two swap columns (each takes the other's schedule, breaks and spot on the board);
+//  onto another team's header: they join that team;
+//  onto the green line at the edge between two columns: a new column after the left one, with its schedule.
+// Holding the photo still opens the photo card; a tap on the name still opens Send to Break.
+document.addEventListener('pointerdown', e => {
+  if (S.view !== 'sched' || S.settingsOpen || S.modal || S.pop || VIEW_ONLY || sdrag) return;
+  const p = e.target.closest('#schedView .tn[data-sp]'); if (!p || e.target.closest('.savh')) return;
+  const [ci, ni] = p.dataset.sp.split(':').map(Number);
+  const sc0 = S.sched; if (!sc0 || !sc0.cols[ci] || !sc0.cols[ci].names[ni]) return;
+  const x0 = e.clientX, y0 = e.clientY, wrap = $('#schedView .swrap');
+  let lx = x0, ly = y0, iv = 0, tgt = null;
+  const clear = () => document.querySelectorAll('#schedView .hot,#schedView .gapr').forEach(x => x.classList.remove('hot', 'gapr'));
+  const label = k => k.num ? 'Team ' + k.num : (k.names.join(' & ') || secName(k.sec));
+  const find = () => {
+    const over = document.elementFromPoint(lx, ly);
+    if (!over || !over.closest('#schedView .swrap')) return null;
+    const sc = S.sched, me = sc.cols[ci];
+    const tp = over.closest('.tn[data-sp]');
+    if (tp && tp !== p) { const [cj, nj] = tp.dataset.sp.split(':').map(Number); if (cj !== ci) return { kind: 'swap', cj, nj, el: tp, hint: 'Swap with ' + sc.cols[cj].names[nj] }; }
+    const ths = [...wrap.querySelectorAll('thead th.team[data-tc]')];
+    for (let i = 0; i < ths.length; i++) {
+      const r = ths[i].getBoundingClientRect();
+      if (lx < r.left || lx > r.right) continue;
+      const E = 16, cj = Number(ths[i].dataset.tc), prev = i > 0 ? Number(ths[i - 1].dataset.tc) : -1;
+      let at = lx > r.right - E ? cj : lx < r.left + E && prev >= 0 ? prev : -1;
+      if (at >= 0) {
+        if (at === ci && me.names.length < 2) return null;
+        return { kind: 'copy', cj: at, el: ths[at === cj ? i : i - 1], hint: 'New column like ' + label(sc.cols[at]) };
+      }
+      if (over.closest('thead') && cj !== ci) return { kind: 'join', cj, el: ths[i], hint: 'Join ' + label(sc.cols[cj]) };
+      return null;
+    }
+    return null;
+  };
+  const hover = () => {
+    clear(); tgt = find();
+    if (tgt) tgt.el.classList.add(tgt.kind === 'copy' ? 'gapr' : 'hot');
+    if (sdrag) sdrag.ghost.querySelector('i').textContent = tgt ? tgt.hint : 'Drop on a name, a team, or a green line';
+  };
+  const tick = () => {
+    if (!sdrag || !wrap || Date.now() - sdrag.at < 300) return;
+    const r = wrap.getBoundingClientRect(), Z = 28;
+    const tw = (wrap.querySelector('tbody th.tcol') || { offsetWidth: 0 }).offsetWidth, rw = (wrap.querySelector('tbody th.tcol.tr') || { offsetWidth: 0 }).offsetWidth;
+    const left = r.left + tw, right = r.right - rw, l0 = wrap.scrollLeft;
+    if (lx < left + Z) wrap.scrollLeft -= Math.min(12, Math.ceil((left + Z - lx) / 4));
+    else if (lx > right - Z) wrap.scrollLeft += Math.min(12, Math.ceil((lx - (right - Z)) / 4));
+    if (wrap.scrollLeft !== l0) hover();
+  };
+  const pend = setTimeout(() => {
+    sdrag = { kind: 'name', key: 'n' + ci + ':' + ni, ci, ni, at: Date.now() };
+    const g = document.createElement('div'); g.className = 'nghost';
+    g.innerHTML = `${esc(sc0.cols[ci].names[ni])}<i>Drop on a name, a team, or a green line</i>`;
+    document.body.appendChild(g); sdrag.ghost = g; g.style.left = x0 + 'px'; g.style.top = y0 + 'px';
+    try { navigator.vibrate && navigator.vibrate(15); } catch (er) {}
+    p.classList.add('lift');
+    iv = setInterval(tick, 16);
+  }, 350);
+  const move = ev => {
+    if (!sdrag) { if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 10) stop(); return; }
+    lx = ev.clientX; ly = ev.clientY;
+    sdrag.ghost.style.left = lx + 'px'; sdrag.ghost.style.top = ly + 'px';
+    hover();
+  };
+  const up = ev => {
+    const d = sdrag; if (d) { lx = ev.clientX; ly = ev.clientY; tgt = find(); }
+    const t = tgt;
+    stop();
+    if (!d) return;
+    suppressSched = true; setTimeout(() => { suppressSched = false; }, 400);
+    if (!t) return;
+    const sc = S.sched, c = sc.cols[ci], n = c.names[ni], k = sc.cols[t.cj];
+    if (t.kind === 'swap') return schedPeople({ kind: 'swap', c: c.c, n, to: k.c, tn: k.names[t.nj], why: n + ' and ' + k.names[t.nj] + ' swapped' }, 'Swapping ' + n + ' and ' + k.names[t.nj] + '…');
+    if (t.kind === 'join') return schedPeople({ kind: 'join', c: c.c, n, to: k.c, why: n + ' joined ' + label(k) }, 'Moving ' + n + ' to ' + label(k) + '…');
+    popOpen(`<div class="mname">New column for ${esc(n)}</div>
+      <div class="msub">Adds a column on the Master Timesheet right after <b>${esc(label(k))}</b>, with the same positions as ${esc(label(k))} all night. ${esc(n)} moves into it${c.names.length > 1 || c !== k ? ` and leaves ${esc(label(c))}` : ''}. On the board it starts in the same spot as ${esc(label(k))}.</div>
+      <button class="big blue" data-pact="go">${I.cal}Add the column</button>
+      <button class="big ghost" data-pact="no">Cancel</button>`, act => {
+      popClose();
+      if (act === 'go') schedPeople({ kind: 'copy', c: c.c, n, to: k.c, why: 'New column for ' + n + ' like ' + label(k) }, 'Adding a column for ' + n + '…');
+    });
+  };
+  const block = ev => { if (sdrag) ev.preventDefault(); };
+  function stop() {
+    clearTimeout(pend); clearInterval(iv);
+    if (sdrag && sdrag.ghost) sdrag.ghost.remove();
+    clear(); p.classList.remove('lift');
+    sdrag = null;
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', stop);
+    removeEventListener('touchmove', block);
+  }
+  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', stop);
+  addEventListener('touchmove', block, { passive: false });
+});
+/** Saves a name change on the Schedule tab (swap / join / copy). The server rewrites the names on the sheet and rebuilds
+ *  the partners on the board, so this takes a few seconds: the names in the header pulse meanwhile. */
+function schedPeople(op, busy) {
+  if (VIEW_ONLY) return roNote();
+  toast(busy);
+  S.schedBusy = true; S.schedPeopleBusy = true; renderSched(V());
+  const run = async () => {
+    let r = null;
+    try { r = await call('api_schedPeople', Object.assign({ opId: uid() }, op)); S.online = true; } catch (e) { S.online = false; }
+    S.schedPeopleBusy = false;
+    if (!r) { toast('No connection. That change was not saved.', true); S.sched = null; fetchSched(); }
+    else {
+      if (r.sched) { S.sched = schedReapply(r.sched); S.schedAt = Date.now(); }
+      if (r.state) setServer(r.state);
+      toast(r.msg || (r.ok === false ? 'Not saved.' : 'Saved.'), r.ok === false);
+    }
+    S.schedBusy = (S.schedPend || []).length > 0; syncDot(); renderAll();
+  };
+  S.schedQ = (S.schedQ || Promise.resolve()).then(run, run);
+  return S.schedQ;
+}
 // Hold a team photo (12/6): the big photo card, same as holding a photo on Time Tracking. The tap after is swallowed.
 document.addEventListener('pointerdown', e => {
   const h = e.target.closest('#schedView .savh[data-pid]');
@@ -2653,7 +2800,7 @@ function renderEdit(st) {
   const free = units.filter(u => !u.zone);
   const leads = placeItems(st).filter(i => i.kind === 'lead' && !i.zone);
   $('#placeView').innerHTML = `
-    <div class="ebanner"><b>Editing partners.</b> Drag a person onto someone to partner them up; their old partner goes solo right where they are. Drop someone on a pair to make a trio. Drag a person onto the map to send them solo. Tap an empty spot or <b>Save</b> when you're done.</div>
+    <div class="ebanner"><b>Editing partners.</b> Drag a person onto someone to partner them up: they take that person's schedule, and the partner they replace takes their old spot and schedule. Drop someone on a pair to make a trio. Drag a person onto the map to send them solo. Tap an empty spot or <b>Save</b> when you're done.</div>
     <div class="tray" data-drop="">
       <div class="th"><span>Available · ${free.length}</span><span>${units.length - free.length} placed</span></div>
       <div class="tb">${free.map(unitHtml).join('') + leads.map(l => `<div class="chip lead fixed"><span class="n">L</span><span class="x fit">${esc(l.label)}</span></div>`).join('') || '<span style="color:var(--muted);font-weight:600;padding:12px">Everyone is placed.</span>'}</div>
@@ -2677,15 +2824,25 @@ function editDrop(key, drop, trioOk) {
         E.units = E.units.filter(u => u.pids.length); E.pop = pid;
         toast(to.pids.map(nm).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' are a trio.' + from.pids.map(x => ' ' + nm(x) + ' is solo.').join(''));
         renderAll();
-      }, () => editDrop(key, drop, true), nm(tid));
+      }, () => editDrop(key, drop, true), nm(tid), nm(pid) + ' takes ' + to.pids.filter(x => x !== tid).map(nm).join(' & ') + '\'s place (swap)');
       return;
     }
+    // 12/7 (Daniel): placements and schedule move together. The person dragged takes the schedule column of the person
+    // they were dropped on (and their spot on the board). Whoever they bump takes the dragged person's old seat: their
+    // column, their spot on the board, and their old partner if they had one. A straight swap: drag Lucas onto Lance and
+    // Serena takes Lucas's column and spot (Oasis), Lucas takes hers next to Lance (VIP).
     from.pids = from.pids.filter(x => x !== pid);
     const booted = to.pids.filter(x => x !== tid);
-    booted.forEach(x => E.units.push({ uid: uid(), zone: to.zone, grey: to.grey, pids: [x], anchor: '' }));
+    if (booted.length) {
+      if (from.pids.length) { from.pids = from.pids.concat(booted); from.anchor = E.col[pid]; from.grey = from.grey && to.grey; }
+      else E.units.push({ uid: uid(), zone: from.zone, grey: to.grey, pids: booted, anchor: E.col[pid] });
+    }
     to.pids = [tid, pid]; to.anchor = E.col[tid]; to.grey = to.grey && from.grey;
     E.pop = booted[0] || '';
-    toast(nm(pid) + ' and ' + nm(tid) + ' are partners.' + booted.concat(from.pids).map(x => ' ' + nm(x) + ' is solo.').join(''));
+    const bt = booted.map(nm).join(' & ');
+    toast(nm(pid) + ' and ' + nm(tid) + ' are partners, on ' + nm(tid) + '\'s schedule.'
+      + (booted.length ? ' ' + bt + ' take' + (booted.length > 1 ? '' : 's') + ' ' + nm(pid) + '\'s spot and schedule' + (from.pids.length > booted.length ? ' with ' + from.pids.filter(x => booted.indexOf(x) < 0).map(nm).join(' & ') : '') + '.'
+        : from.pids.map(x => ' ' + nm(x) + ' is solo.').join('')));
   } else {
     const zone = drop || '';
     if (from.pids.length === 1) { if ((from.zone || '') === zone) { renderAll(); return; } from.zone = zone; }
@@ -2701,12 +2858,12 @@ function editDrop(key, drop, trioOk) {
 /* ---- Trios (Daniel 12/4): drag one person onto a pair (on the board, or in Edit Partners) > "Do you want to create a trio?".
  * Yes: the three share the pair's bubble and schedule column (three names in that Master Timesheet cell); the third
  * person follows the team's Break A times. No: the usual swap (Edit Partners) or just a placement (board). ---- */
-function askTrio(who, pair, onYes, onNo, swapWith) {
+function askTrio(who, pair, onYes, onNo, swapWith, noLabel) {
   popOpen(`<div class="mname">Do you want to create a trio?</div>
     <div class="msub"><b>${esc(who)}</b> joins <b>${esc(pair.join(' & '))}</b> as a group of three.</div>
     <button class="big green" data-pact="trio">${I.check}Create a trio</button>
     <div class="psub">They share one bubble and one column on the Master Timesheet schedule. The third person takes the team's Break A times.</div>
-    <button class="big ghost" data-pact="no">${swapWith ? 'No, partner ' + esc(who) + ' with ' + esc(swapWith) + ' only' : 'No, just place ' + esc(who) + ' there'}</button>`,
+    <button class="big ghost" data-pact="no">${noLabel ? 'No, ' + esc(noLabel) : swapWith ? 'No, partner ' + esc(who) + ' with ' + esc(swapWith) + ' only' : 'No, just place ' + esc(who) + ' there'}</button>`,
     act => { popClose(); if (act === 'trio') onYes(); else if (act === 'no') onNo(); });
 }
 /** Board drag: a one-person bubble over a two-person bubble (both working, not on break or out). */
@@ -2741,6 +2898,7 @@ function makeTrio(fromKey, toKey) {
  * Turns the edited bubbles into a patch for api_setPartners: which schedule column each person lands in,
  * which team bubbles get rebuilt, and which columns get new names on the Master Timesheet.
  * - A pair keeps its column. A new pair takes the column of the person it was dropped on (or a free one).
+ * - 12/7: someone bumped out of a pair takes the dragged person's old column (unit anchor), so the two swap seats.
  * - Everyone else stays in their own column if there is room; a booted partner with no room fills the
  *   seat the other person left, so everyone keeps a column and a break time.
  * - Top name = Break (A), second = Break (B), same as the schedule.
@@ -2773,7 +2931,10 @@ function planPartners(st, E) {
   Object.keys(home).filter(p => !(unitOf[p] >= 0 && us[unitOf[p]].pids.length > 1)).forEach(p => {
     if (room(home[p].col)) put(home[p].col, p); else orphans.push(p);
   });
-  orphans.forEach(p => put(Object.keys(cols).find(c => !claimed[c] && room(c)) || Object.keys(cols).find(room) || home[p].col, p));
+  orphans.forEach(p => {
+    const a = us[unitOf[p]] && us[unitOf[p]].anchor;   // 12/7: the seat they were swapped into (the dragged person's old column)
+    put(a && cols[a] && room(a) ? a : Object.keys(cols).find(c => !claimed[c] && room(c)) || Object.keys(cols).find(room) || home[p].col, p);
+  });
 
   const after = sigOf(us), remove = [], add = [], colsW = [];
   teams.forEach(t => {
