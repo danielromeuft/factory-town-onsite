@@ -115,6 +115,7 @@ nav button.hidden{display:none}
 .sgrid th.sec{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;text-align:center;padding:4px 6px;white-space:nowrap}
 .sgrid th.tcol{position:sticky;left:0;z-index:3;background:#fff;font-size:12px;font-weight:800;color:var(--muted);text-align:right;padding:0 6px 0 4px;white-space:nowrap;width:1%}
 .sgrid thead th.tcol{z-index:4}
+.sgrid th.tcol.tr{left:auto;right:0;text-align:left;padding:0 4px 0 6px;border-left:1px solid var(--line)}
 .sgrid tbody th.tcol i{display:block;font-style:normal;color:#dc2626;font-size:10px;text-transform:uppercase}
 .sgrid .sx{border-left:3px solid #94a3b8}
 .sgrid th.team{min-width:100px;max-width:160px;vertical-align:bottom;padding:4px 3px}
@@ -847,7 +848,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '88';
+const BUILT_VERSION = '89';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -1144,11 +1145,16 @@ function schedWarnings(sc, tms, now, dept, all) {
     const secs = [...new Set(cols.map(c => c.sec))];
     secs.forEach(sec => {
       const pos = cap(sec).toLowerCase(), team = cols.filter(c => c.sec === sec);
+      // Low coverage (Daniel 12/6): one team at a time on break is normal rotation. Flag two or more teams of the same
+      // gate on a whole-team Break in the same slot (Break (A)/(B) leaves the partner there), or nobody left on the gate.
       sc.slots.forEach((t, i) => {
         if (slotPast(tms[i], now)) return;
-        const off = team.filter(c => /^\s*break\s*$/i.test(c.cells[i])).length; if (!off) return;   // whole team on break (Break (A) leaves the partner there)
+        if (team.some(c => fixedCell(c.cells[i]))) return;   // Check-in, Meeting, Egress, Check-out
+        const off = team.filter(c => /^\s*break\s*$/i.test(c.cells[i])).length;
         const at = all.filter(c => String(c.cells[i]).toLowerCase() === pos).length;
-        if (at < team.length) out.push(`${secName(sec)} at ${esc(t.label.split(/\s*[-–]\s*/)[0])}: ${off} team${off > 1 ? 's' : ''} on break, ${team.length - at} short`);
+        const when = esc(t.label.split(/\s*[-–]\s*/)[0]);
+        if (!at) out.push(`${secName(sec)} at ${when}: nobody on the gate`);
+        else if (off >= 2) out.push(`${secName(sec)} at ${when}: ${off} teams on break at once`);
       });
     });
   }
@@ -1192,19 +1198,20 @@ function renderSched(st) {
   S.schedWarnList = warn;
   const nowRow = tms.findIndex(t => t.a != null && t.a <= now && now < t.b);
   const sx = c => c.sx && secs.length > 1 ? ' sx' : '';
-  const head1 = `<tr><th class="tcol"></th>${secs.map((s, i) => `<th class="sec${i && secs.length > 1 ? ' sx' : ''}" colspan="${s.n}" style="${schedColor(s.sec)}">${esc(secName(s.sec) || ' ')}</th>`).join('')}</tr>`;
+  const head1 = `<tr><th class="tcol"></th>${secs.map((s, i) => `<th class="sec${i && secs.length > 1 ? ' sx' : ''}" colspan="${s.n}" style="${schedColor(s.sec)}">${esc(secName(s.sec) || ' ')}</th>`).join('')}<th class="tcol tr"></th></tr>`;
   const head2 = `<tr><th class="tcol">Time</th>${cols.map(c => {
     const names = c.names.length ? c.names : ['(no name)'];
     const pics = c.names.map(n => { const p = schedPerson(st, n); return (p && avImg(p, 'sav', 64)) || `<span class="sav">${esc(initials(n))}</span>`; }).join('');
     return `<th class="team${sx(c)}"><div class="thd"><span class="tb">${esc(badge(c.num) || '•')}</span>${pics}</div>${
-      names.map((n, ni) => `<button class="tn fit" data-sp="${c.ci}:${ni}">${esc(n)}</button>`).join('')}</th>`; }).join('')}</tr>`;
+      names.map((n, ni) => `<button class="tn fit" data-sp="${c.ci}:${ni}">${esc(n)}</button>`).join('')}</th>`; }).join('')}<th class="tcol tr">Time</th></tr>`;
   const rows = sc.slots.map((t, ri) => {
     const past = slotPast(tms[ri], now);
-    return `<tr class="${past ? 'past' : ''} ${ri === nowRow ? 'now' : ''}"><th class="tcol">${esc(t.label.replace(/\s*[-–]\s*.*$/, ''))}${ri === nowRow ? '<i>now</i>' : ''}</th>${cols.map(c => {
+    const tc = `${esc(t.label.replace(/\s*[-–]\s*.*$/, ''))}${ri === nowRow ? '<i>now</i>' : ''}`;   // shown on both sides (12/6)
+    return `<tr class="${past ? 'past' : ''} ${ri === nowRow ? 'now' : ''}"><th class="tcol">${tc}</th>${cols.map(c => {
       const x = c.cells[ri], k = cellKind(x);
       const hot = S.schedHot === c.ci + ':' + ri ? ' hot' : '';
       return `<td class="${sx(c).trim()}"><button class="sc k-${k}${hot}" style="${schedColor(x)}" data-sc="${c.ci}:${ri}"><span class="fit">${esc(x || ' ')}</span></button></td>`;
-    }).join('')}</tr>`;
+    }).join('')}<th class="tcol tr">${tc}</th></tr>`;
   }).join('');
   const undo = S.schedUndo && S.schedUndo.until > now
     ? `<div class="sundo"><span>${esc(S.schedUndo.label)}</span><button data-sundo="1">Undo</button></div>` : '';
@@ -1350,7 +1357,8 @@ document.addEventListener('pointerdown', e => {
     const r = wrap.getBoundingClientRect();
     const hh = (wrap.querySelector('thead') || { offsetHeight: 0 }).offsetHeight;
     const tw = (wrap.querySelector('tbody th.tcol') || { offsetWidth: 0 }).offsetWidth;
-    const top = Math.max(r.top, 0) + hh, bot = Math.min(r.bottom, innerHeight), left = r.left + tw, right = r.right, Z = 60;
+    const rw = (wrap.querySelector('tbody th.tcol.tr') || { offsetWidth: 0 }).offsetWidth;
+    const top = Math.max(r.top, 0) + hh, bot = Math.min(r.bottom, innerHeight), left = r.left + tw, right = r.right - rw, Z = 60;
     const sp = d => Math.min(26, Math.ceil(d / 3));
     let dy = 0, dx = 0;
     if (ly < top + Z) dy = -sp(top + Z - ly); else if (ly > bot - Z) dy = sp(ly - (bot - Z));
