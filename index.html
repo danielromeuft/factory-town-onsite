@@ -277,6 +277,35 @@ button.ios-r:active,a.ios-r:active,label.ios-r:active{background:#e5e5ea}
 
 /* wristbands (10/31): VIP band counts. Amber like the VIP ticket badge. */
 .mode.bands{background:#b45309}
+.mode.build{background:#4338ca} .home .mode.build b{font-size:clamp(26px,8.6vw,56px)}
+/* builder portal (12/8) */
+.bp{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.bp-intro,.bp-sub{font-size:16px;color:var(--muted);font-weight:600;margin:2px 6px;line-height:1.4}
+.bp-h{font-size:22px;font-weight:900;margin:18px 6px 0;letter-spacing:-.01em}
+.bp-empty{font-size:17px;color:var(--muted);font-weight:600;padding:18px;text-align:center;border:2px dashed var(--line);border-radius:22px}
+.bp-show{display:flex;align-items:center;gap:14px;width:100%;min-height:88px;padding:14px 20px;border-radius:24px;background:#fff;border:2px solid var(--line);text-align:left}
+.bp-show .rt{flex:1;min-width:0} .bp-show b{display:block;font-size:21px;font-weight:800} .bp-show .s{display:block;font-size:15px;color:var(--muted);font-weight:600;margin-top:3px}
+.bp-show .chev svg{width:22px;height:22px;color:var(--muted)}
+.bp-st{flex:none;font-size:13px;font-weight:800;padding:6px 11px;border-radius:999px;background:#e5e7eb;color:#374151}
+.bp-st.bp-ready{background:#dcfce7;color:#166534} .bp-st.bp-loaded{background:#dbeafe;color:#1e40af}
+.bp-back{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;color:var(--muted);padding:6px 4px} .bp-back svg{width:20px;height:20px}
+.bp-card{background:#fff;border:2px solid var(--line);border-radius:24px;padding:16px 18px 18px}
+.bp-ct{font-size:20px;font-weight:900;margin-bottom:4px;letter-spacing:-.01em}
+.bp-f{display:block;margin-top:12px;min-width:0} .bp-f>span{display:block;font-size:14px;font-weight:800;color:var(--muted);margin:0 0 6px 4px}
+.bp-f input,.bp-f select,.bp-f textarea{width:100%;min-height:52px;border-radius:14px;border:2px solid var(--line);padding:10px 14px;font:inherit;font-size:18px;font-weight:600;background:#fff;color:var(--ink);outline:0;-webkit-appearance:none;appearance:none}
+.bp-f textarea{resize:vertical;line-height:1.35} .bp-f ::placeholder{color:#b4b4bf;font-weight:500} .bp .res{width:100%} .bp-chkwrap{display:flex;align-items:flex-end;padding-bottom:12px} .bp-f input:focus,.bp-f select:focus,.bp-f textarea:focus{border-color:var(--ink)}
+.bp-f em{display:block;font-style:normal;font-size:13px;color:var(--muted);margin:5px 4px 0;line-height:1.35}
+.bp-row{display:flex;gap:12px} .bp-row>*{flex:1} .bp-row.three .bp-f>span{font-size:13px}
+.bp-chk{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:18px;font-weight:700} .bp-chk input{width:26px;height:26px;flex:none;accent-color:#4338ca}
+.bp-gate{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.bp-gate .bp-chk{margin-top:0;flex:1;min-width:0}
+.bp-teams{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--muted)} .bp-teams input{width:74px;min-height:48px;border-radius:12px;border:2px solid var(--line);font:inherit;font-size:18px;font-weight:700;text-align:center}
+.bp-calc{margin-top:10px;font-size:14px;font-weight:700;color:#4338ca;background:#eef2ff;border-radius:12px;padding:10px 12px;line-height:1.4;word-break:break-word}
+.bp-night{border:2px dashed var(--line);border-radius:18px;padding:4px 14px 14px;margin-top:12px}
+.bp-nh{display:flex;align-items:center;justify-content:space-between;margin-top:10px} .bp-nh b{font-size:18px}
+.bp-x{font-size:14px;font-weight:800;color:var(--red);padding:6px 10px}
+.bp-err{color:var(--red);font-weight:800;font-size:16px;text-align:center;min-height:4px}
+.bp-form .big{margin-top:0}
 /* resources (12/3): big wide pills, a QR pop-up and an iPhone-style Share button */
 .mode.rsrc{background:#0f766e}
 .res{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
@@ -607,12 +636,13 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '103';
+const APP_VERSION = '104';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
 /* ============ icons ============ */
 const I = {
+  build: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/><path d="M9 11h6"/></svg>',
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M8.5 10H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1.5"/></svg>',
   res: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V6a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14v-4"/><path d="M9 8.5h7M9 12h5"/></svg>',
   lost: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></svg>',
@@ -985,6 +1015,7 @@ function render() {
   else if (mode === 'flag') renderFlag();
   else if (mode === 'bands') { stopCamera(); renderBands(); }
   else if (mode === 'res') { stopCamera(); renderResources(); }
+  else if (mode === 'build') { stopCamera(); renderBuilder(); }
 }
 
 /* ============ home ============ */
@@ -1011,6 +1042,7 @@ function renderHome() {
     tile('flag', 'goFlag', I.alert, 'Flag') +
     tile('bands', 'goBands', I.band, 'Wristbands') +
     tile('rsrc', 'goRes', I.res, 'Resources') +
+    (AUTH && devOn() ? tile('build', 'goBuild', I.build, 'Builder Portal') : '') +
     '</div>';
   // Shot O'clock lives in shotoclock.html on the same site; it opens on any signed-in device (view only for non-leads).
   if ($('#hOut')) $('#hOut').onclick = signOutAsk;
@@ -1023,6 +1055,7 @@ function renderHome() {
   $('#goFlag').onclick = go(() => { mode = 'flag'; flagStart(); });
   $('#goBands').onclick = go(() => { mode = 'bands'; bandsStart(); });
   $('#goRes').onclick = go(() => { mode = 'res'; render(); });
+  if ($('#goBuild')) $('#goBuild').onclick = go(() => { mode = 'build'; bp.view = 'list'; render(); });
 }
 
 /* ============ sell ============ */
@@ -2878,7 +2911,7 @@ function openResource(id) {
     call('api_resourceRemove', AUTH.token, r.id).then(x => {
       if (!x || !x.ok) { b.disabled = false; b.textContent = 'Remove'; rmArmed = false; b.classList.remove('red'); return toast((x && x.msg) || 'Could not remove it.'); }
       if (!resSet(x)) { resAdded = resAdded.filter(y => y.id !== r.id); resData.list = resAdded; if (resData.event) resData.event.list = resEvList().filter(y => y.id !== r.id); store.set('resData', resData); }
-      close(); toast('Removed.'); if (mode === 'res') renderResources(true);
+      close(); toast('Removed.'); if (mode === 'res') renderResources(true); else if (mode === 'build' && bp.view === 'list') renderBuilder(true);
     }).catch(() => { b.disabled = false; b.textContent = 'Remove'; rmArmed = false; b.classList.remove('red'); toast('No connection. Try again.'); });
   };
 }
@@ -3018,9 +3051,234 @@ function raSave() {
     if (ra.kind === 'picture' && x.added) resPics[x.added] = ra.photo;
     const id = x.added;
     raClose(); toast('Added for everyone.');
-    if (mode === 'res') renderResources(true);
+    if (mode === 'res') renderResources(true); else if (mode === 'build' && bp.view === 'list') renderBuilder(true);
     if (id) openResource(id);
   }).catch(() => { if (ra) raDraw('No connection. Try again.'); });
+}
+
+/* ============ Builder Portal (12/8, Daniel) ============
+ * Home > Builder Portal, developer sign-ins only (Daniel). One form per show with everything Jarvis needs to load it:
+ * official name (tracker tab, offer letters, DocuSign), TCP cost code, each night's call time and show hours, which
+ * gates open and how many teams, the schedule baseline, pay, staff info and the show's resources. Saved on the
+ * "Show Builder" tab of the OnSite Data sheet (Code.gs api_builderSave): "Ready" means Jarvis can load it.
+ * Under the shows: Common resources, the every-show pills from Resources, with the same Add a resource flow.
+ * What is typed is kept on this device (ftos.bpDraft) until it is saved, so leaving the page loses nothing. */
+const BP_GATES = [['south', 'South Gate (Gate 6)'], ['vip', 'VIP Gate (Gate 4)'], ['north', 'North Gate (Gate 2)']];
+const BP_NIGHT = () => ({ date: '', kind: 'show', title: '', lineup: '', call: '20:30', doors: '22:00', end: '05:00', post: '', checkout: '', notes: '' });
+const bpBlank = () => ({
+  name: '', short: '', emoji: '', billing: '', ages: 'GA 18+, VIP 21+', costCode: '', costSearch: '', copyFrom: '',
+  nights: [BP_NIGHT()],
+  gates: { south: { open: true, teams: 4 }, vip: { open: true, teams: 4 }, north: { open: true, teams: 4 } },
+  directional: 1, roaming: 2, cover: 0, gs: 1, oasis: 0, leads: 9, bo: 4, boLead: true, gateNotes: '',
+  firstBreak: '00:00', breakLen: 30, secondGap: 3, rotate: true, pairing: true, fixed: '',
+  prepared: '', scheduledLine: '', rateSup: 27, rateLead: 23, rateStaff: 18, sendBy: '', letterNotes: '',
+  parking: '', shuttle: '', uniform: '', orientation: '', interestDue: '', staffInfo: '',
+  shuttlePass: true, setTimes: true, resNotes: '', notes: '',
+});
+let bp = { view: 'list', shows: store.get('bpShows') || [], loaded: false, cur: null };
+const bpToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const bpDate = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+const bpMDY = iso => { const d = bpDate(iso); return d ? (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear() : ''; };
+const bpDay = iso => { const d = bpDate(iso); return d ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ' ' + (d.getMonth() + 1) + '/' + d.getDate() : ''; };
+const bpDayY = iso => bpDay(iso) + (iso ? '/' + iso.slice(0, 4) : '');
+const bpTime = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); if (!m) return ''; const h = +m[1]; return ((h % 12) || 12) + (m[2] === '00' ? '' : ':' + m[2]) + (h < 12 ? 'AM' : 'PM'); };
+const bpNights = d => (d.nights || []).filter(n => n.date).slice().sort((a, b) => a.date.localeCompare(b.date));
+const bpStaff = d => BP_GATES.reduce((s, [k]) => s + (d.gates[k].open ? 2 * (+d.gates[k].teams || 0) : 0), 0) + 2 * ((+d.directional || 0) + (+d.roaming || 0) + (+d.cover || 0)) + (+d.gs || 0) + (+d.oasis || 0);
+const bpShortOf = n => String(n || '').replace(/['’]/g, '').replace(/[^\w\s&+-]/g, ' ').replace(/\s+/g, ' ').trim();
+function bpDerive(d) {   // the bits worked out from what was typed, saved with the form so Jarvis never has to guess
+  const n = bpNights(d), shows = n.filter(x => x.kind === 'show');
+  d.firstDate = n.length ? n[0].date : '';
+  d.datesLabel = n.length ? (n.length === 1 ? bpDayY(n[0].date) : bpDayY(n[0].date) + ' to ' + bpDayY(n[n.length - 1].date)) : '';
+  d.shortAuto = bpShortOf(d.name);
+  d.scheduledAuto = shows.map(x => bpMDY(x.date)).join(', ');
+  d.costFull = d.costCode ? 'INS\\INTERNAL BILLING\\FACTORYTOWN' + String(d.costCode).toUpperCase().replace(/\s+/g, '') + '\\FOH' : '';
+  d.staffTotal = bpStaff(d);
+  return d;
+}
+function bpBrief(d) {
+  const L = [], y = v => v ? 'Yes' : 'No', add = (k, v) => { if (v !== '' && v != null) L.push(k + ': ' + v); };
+  L.push('SHOW'); add('Official name', d.name); add('Short name (files)', d.short || d.shortAuto); add('Tab emoji', d.emoji);
+  add('Billing / lineup', d.billing); add('Ages', d.ages); add('TCP cost code', d.costFull); add('TCP search', d.costSearch); add('Copy layout from', d.copyFrom);
+  L.push('', 'NIGHTS');
+  bpNights(d).forEach(n => L.push(bpDayY(n.date) + ' · ' + (n.kind === 'orientation' ? 'Orientation' : 'Show') + (n.title ? ' · ' + n.title : '') +
+    ' · call ' + (bpTime(n.call) || '?') + (n.kind === 'show' ? ' · show ' + (bpTime(n.doors) || '?') + ' - ' + (bpTime(n.end) || '?') : n.end ? ' · until ' + bpTime(n.end) : '') +
+    (n.post ? ' · on post until ' + bpTime(n.post) : '') + (n.checkout ? ' · check-out ' + bpTime(n.checkout) : '') + (n.lineup ? ' · lineup: ' + n.lineup : '') + (n.notes ? ' · ' + n.notes : '')));
+  L.push('', 'GATES AND STAFF (' + d.staffTotal + ' on the grid)');
+  BP_GATES.forEach(([k, label]) => L.push(label + ': ' + (d.gates[k].open ? d.gates[k].teams + ' teams' : 'CLOSED')));
+  add('Directional teams', d.directional); add('Roaming teams', d.roaming); add('Break-cover pairs', d.cover); add('GS Container', d.gs); add('Oasis', d.oasis);
+  add('Lead slots', d.leads); add('Box Office staff', d.bo); add('Box Office Lead', y(d.boLead)); add('Gate notes', d.gateNotes);
+  L.push('', 'SCHEDULE BASELINE'); add('First break wave', bpTime(d.firstBreak)); add('Break length (min)', d.breakLen); add('Second break after (hours)', d.secondGap);
+  add('New partner and position every night', y(d.rotate)); add('One veteran + one rookie per team', y(d.pairing)); add('Fixed people', d.fixed);
+  L.push('', 'OFFER LETTERS'); add('Letter date', bpMDY(d.prepared)); add('Scheduled days line', d.scheduledLine || d.scheduledAuto);
+  add('Rates', 'Dept. Supervisor $' + d.rateSup + ' · Leads $' + d.rateLead + ' · Staff $' + d.rateStaff + ' (OT 1.5x)'); add('Send by', bpMDY(d.sendBy)); add('Letter notes', d.letterNotes);
+  L.push('', 'STAFF INFO'); add('Parking', d.parking); add('Shuttle', d.shuttle); add('Uniform', d.uniform); add('Orientation', d.orientation); add('Interest form due', bpMDY(d.interestDue)); add('Other', d.staffInfo);
+  L.push('', 'RESOURCES'); add('Shuttle Pass', y(d.shuttlePass)); add('Set Times per night', y(d.setTimes)); add('Other resources', d.resNotes);
+  if (d.notes) L.push('', 'NOTES FOR JARVIS', d.notes);
+  return L.join('\n');
+}
+function bpLoad() {
+  return call('api_builderList', AUTH.token).then(r => {
+    if (!r || !r.ok) { if (r && r.msg) toast(r.msg); return; }
+    bp.shows = r.shows || []; bp.loaded = true; store.set('bpShows', bp.shows);
+    if (mode === 'build' && bp.view === 'list') renderBuilder(true);
+  }).catch(() => {});
+}
+function renderBuilder(noLoad) {
+  if (!devOn()) { mode = 'home'; return render(); }
+  if (bp.view === 'edit') return bpEdit();
+  setTitle('Builder Portal');
+  const draft = store.get('bpDraft');
+  const pill = s => { const st = s.status || 'Draft'; return '<span class="bp-st bp-' + st.toLowerCase() + '">' + (st === 'Ready' ? 'Ready for Jarvis' : esc(st)) + '</span>'; };
+  const card = s => '<button class="bp-show" data-id="' + esc(s.id) + '"><span class="rt"><b>' + esc(s.name) + '</b><span class="s">' + esc(s.dates || 'No dates yet') +
+    (s.data && s.data.staffTotal ? ' · ' + s.data.staffTotal + ' staff' : '') + '</span></span>' + pill(s) + '<span class="chev">' + I.chev + '</span></button>';
+  const common = RESOURCES.filter(r => (resData.hidden || []).indexOf(r.id) < 0).concat(resAdded.map(resNorm));
+  const rpill = r => '<button class="rpill" data-res="' + esc(r.id) + '">' + (r.img ? '<span class="ri ri-img"><img alt="" src="' + r.img + '"></span>' : '<span class="ri" style="background:' + r.color + '">' + (I[r.icon] || I.link) + '</span>') +
+    '<span class="rt"><b>' + esc(r.name) + '</b><span class="s">' + esc(r.sub || (RES_KIND[r.kind] || {}).label || '') + '</span></span><span class="chev">' + I.chev + '</span></button>';
+  $('#main').innerHTML = '<div class="bp">' +
+    '<div class="bp-intro">Fill in a show, then tap <b>Ready for Jarvis</b>. Jarvis reads it from here when you say <i>load &lt;show&gt;</i> or <i>make me a schedule baseline</i>.</div>' +
+    (draft && draft.data ? '<button class="bigset" id="bpResume">' + I.build + 'Keep going: ' + esc(draft.data.name || 'unsaved show') + '</button>' : '') +
+    '<button class="big dark" id="bpNew">' + I.plus + 'New show</button>' +
+    '<div class="bp-h">Shows</div>' +
+    (bp.shows.length ? bp.shows.map(card).join('') : '<div class="bp-empty">' + (bp.loaded ? 'No shows yet.' : 'Loading…') + '</div>') +
+    '<div class="bp-h" id="bpCommonH">Common resources</div><div class="bp-sub">These show in Resources for every show. Tap one to share or remove it.</div>' +
+    '<div class="res">' + common.map(rpill).join('') +
+    '<button class="rpill radd" id="bpResAdd"><span class="ri">' + I.plus + '</span><span class="rt"><b>Add a common resource</b><span class="s">A link, a QR code or a picture for every show</span></span></button></div></div>';
+  $('#bpNew').onclick = () => bpOpen(null);
+  if ($('#bpResume')) $('#bpResume').onclick = () => { bp.cur = draft; bp.view = 'edit'; bpEdit(); };
+  $('#main').querySelectorAll('[data-id]').forEach(b => { b.onclick = () => bpOpen(bp.shows.find(s => s.id === b.dataset.id)); });
+  $('#main').querySelectorAll('[data-res]').forEach(b => { b.onclick = () => openResource(b.dataset.res); });
+  $('#bpResAdd').onclick = () => resAddOpen();
+  if (!noLoad) { bpLoad(); call('api_resources', AUTH.token).then(r => { if (resSet(r) && mode === 'build' && bp.view === 'list') renderBuilder(true); }).catch(() => {}); }
+}
+function bpOpen(show, copy) {
+  const d = Object.assign(bpBlank(), show ? JSON.parse(JSON.stringify(show.data || {})) : {});
+  d.gates = Object.assign(bpBlank().gates, d.gates || {});
+  if (!d.nights || !d.nights.length) d.nights = [BP_NIGHT()];
+  if (!d.prepared) d.prepared = bpToday();
+  if (copy) { d.name = ''; d.short = ''; d.costCode = ''; d.costSearch = ''; d.nights = d.nights.map(n => Object.assign({}, n, { date: '', title: '', lineup: '' })); d.copyFrom = show.data && show.data.name || ''; }
+  bp.cur = { id: copy || !show ? '' : show.id, status: copy || !show ? 'Draft' : show.status || 'Draft', data: d };
+  bp.view = 'edit'; bpEdit();
+}
+function bpEdit() {
+  const c = bp.cur, d = c.data;
+  setTitle(d.name || 'New show');
+  const v = x => esc(x == null ? '' : String(x));
+  const f = (k, label, o) => { o = o || {}; const val = o.val !== undefined ? o.val : d[k];
+    const inp = o.area ? '<textarea data-k="' + k + '" rows="' + (o.rows || 3) + '" placeholder="' + v(o.ph) + '">' + v(val) + '</textarea>'
+      : '<input data-k="' + k + '" type="' + (o.type || 'text') + '" value="' + v(val) + '" placeholder="' + v(o.ph) + '"' + (o.type === 'number' ? ' inputmode="numeric" min="0"' : '') + '>';
+    return '<label class="bp-f' + (o.half ? ' half' : '') + '"><span>' + label + '</span>' + inp + (o.hint ? '<em>' + o.hint + '</em>' : '') + '</label>'; };
+  const chk = (k, label, on) => '<label class="bp-chk"><input type="checkbox" data-k="' + k + '"' + (on ? ' checked' : '') + '><span>' + label + '</span></label>';
+  const sec = (t, body) => '<div class="bp-card"><div class="bp-ct">' + t + '</div>' + body + '</div>';
+  const night = (n, i) => '<div class="bp-night" data-i="' + i + '"><div class="bp-nh"><b>Night ' + (i + 1) + (n.date ? ' · ' + bpDay(n.date) : '') + '</b>' +
+    (d.nights.length > 1 ? '<button class="bp-x" data-rm="' + i + '">Remove</button>' : '') + '</div>' +
+    '<div class="bp-row">' + f('n.' + i + '.date', 'Date', { type: 'date', val: n.date, half: 1 }) +
+    '<label class="bp-f half"><span>Kind</span><select data-k="n.' + i + '.kind"><option value="show"' + (n.kind === 'show' ? ' selected' : '') + '>Show night</option><option value="orientation"' + (n.kind === 'orientation' ? ' selected' : '') + '>Orientation</option></select></label></div>' +
+    f('n.' + i + '.title', 'Show that night', { val: n.title, ph: 'Only if it differs from the official name, e.g. TBA' }) +
+    '<div class="bp-row">' + f('n.' + i + '.call', 'Staff call time', { type: 'time', val: n.call, half: 1 }) + f('n.' + i + '.doors', n.kind === 'orientation' ? 'Starts' : 'Show starts', { type: 'time', val: n.doors, half: 1 }) + '</div>' +
+    '<div class="bp-row">' + f('n.' + i + '.end', n.kind === 'orientation' ? 'Ends' : 'Show ends', { type: 'time', val: n.end, half: 1 }) + f('n.' + i + '.post', 'On post until', { type: 'time', val: n.post, half: 1, hint: 'Blank: 2 hours after the show' }) + '</div>' +
+    '<div class="bp-row">' + f('n.' + i + '.checkout', 'Check-out', { type: 'time', val: n.checkout, half: 1, hint: 'Blank: 30 min after egress' }) + '</div>' +
+    f('n.' + i + '.lineup', 'Lineup that night', { val: n.lineup, ph: 'Optional' }) + f('n.' + i + '.notes', 'Notes for the night', { val: n.notes, ph: 'Optional' }) + '</div>';
+  const gate = ([k, label]) => '<div class="bp-gate"><label class="bp-chk"><input type="checkbox" data-k="g.' + k + '.open"' + (d.gates[k].open ? ' checked' : '') + '><span>' + label + '</span></label>' +
+    '<label class="bp-teams"><input type="number" inputmode="numeric" min="0" data-k="g.' + k + '.teams" value="' + v(d.gates[k].teams) + '"><span>teams</span></label></div>';
+  $('#main').innerHTML = '<div class="bp bp-form">' +
+    '<button class="bp-back" id="bpBack">' + I.back + 'All shows</button>' +
+    sec('The show',
+      f('name', 'Official event name', { ph: "Zed's Dead", hint: 'Exactly as it goes on the tracker tab, the offer letters (3 times) and DocuSign.' }) +
+      '<div class="bp-row">' + f('short', 'Short name for files', { ph: bpShortOf(d.name) || 'Zeds Dead', half: 1, hint: 'No apostrophes. Blank: worked out from the name.' }) + f('emoji', 'Tab emoji', { ph: '🎨', half: 1 }) + '</div>' +
+      f('billing', 'Billing and lineup', { area: 1, rows: 2, ph: 'Good Fortune presents Dom Dolla, with SG Lewis...' }) +
+      f('ages', 'Ages', { ph: 'GA 18+, VIP 21+' }) +
+      '<div class="bp-row">' + f('costCode', 'TCP cost code', { ph: 'HOCUSPOCUS26', half: 1, hint: 'The part after FACTORYTOWN.' }) + f('costSearch', 'TCP search word', { ph: 'HOCUS POCUS', half: 1 }) + '</div>' +
+      '<div class="bp-calc" id="bpCost"></div>' +
+      f('copyFrom', 'Copy the layout from', { ph: 'Factory Basel 🎨 122-126', hint: 'The past tracker tab to duplicate for the roster.' })) +
+    sec('Nights', d.nights.map(night).join('') + '<button class="bigset" id="bpAddNight">' + I.plus + 'Add a night</button>') +
+    sec('Gates and staff', BP_GATES.map(gate).join('') +
+      '<div class="bp-row">' + f('directional', 'Directional teams', { type: 'number', half: 1 }) + f('roaming', 'Roaming teams', { type: 'number', half: 1 }) + '</div>' +
+      '<div class="bp-row">' + f('cover', 'Break-cover pairs', { type: 'number', half: 1 }) + f('gs', 'GS Container staff', { type: 'number', half: 1 }) + '</div>' +
+      '<div class="bp-row">' + f('oasis', 'Oasis staff', { type: 'number', half: 1 }) + f('leads', 'Lead slots', { type: 'number', half: 1 }) + '</div>' +
+      '<div class="bp-row">' + f('bo', 'Box Office staff', { type: 'number', half: 1 }) + '<div class="bp-chkwrap">' + chk('boLead', 'Box Office Lead', d.boLead) + '</div></div>' +
+      '<div class="bp-calc" id="bpTotal"></div>' +
+      f('gateNotes', 'Gate notes', { area: 1, ph: 'Gate opening times, a gate closing early, VIP only after midnight...' })) +
+    sec('Schedule baseline',
+      '<div class="bp-row">' + f('firstBreak', 'First break wave', { type: 'time', half: 1 }) + f('breakLen', 'Break length (min)', { type: 'number', half: 1 }) + '</div>' +
+      f('secondGap', 'Second break after (hours)', { type: 'number' }) +
+      chk('rotate', 'New partner and position every night', d.rotate) + chk('pairing', 'One veteran and one rookie per team', d.pairing) +
+      f('fixed', 'Fixed people', { area: 1, ph: 'Oscar = South Gate all nights. Alyssa = GS Container.' })) +
+    sec('Offer letters and pay',
+      '<div class="bp-row">' + f('prepared', 'Letter date', { type: 'date', half: 1, hint: 'The date above the signature.' }) + f('sendBy', 'Send letters by', { type: 'date', half: 1 }) + '</div>' +
+      f('scheduledLine', 'Scheduled days line', { ph: '', hint: 'Blank: the show nights.' }) +
+      '<div class="bp-row three">' + f('rateSup', 'Dept. Supervisor $', { type: 'number' }) + f('rateLead', 'Leads $', { type: 'number' }) + f('rateStaff', 'Staff $', { type: 'number' }) + '</div>' +
+      '<div class="bp-calc" id="bpOT"></div>' + f('letterNotes', 'Letter notes', { area: 1, ph: 'Rate exceptions, anyone who gets a special letter...' })) +
+    sec('Staff info',
+      f('parking', 'Staff parking', { area: 1, rows: 2, ph: 'On site, Zone 2 at the Park Stage' }) + f('shuttle', 'Shuttle', { area: 1, rows: 2 }) +
+      f('uniform', 'Uniform', { area: 1, rows: 2, ph: 'Factory Town Guest Services shirt, handed out on site' }) + f('orientation', 'Orientation', { area: 1, rows: 2 }) +
+      f('interestDue', 'Interest form due', { type: 'date' }) + f('staffInfo', 'Anything else staff need', { area: 1 })) +
+    sec('Resources for this show', chk('shuttlePass', 'Shuttle Pass', d.shuttlePass) + chk('setTimes', 'Set Times for every night', d.setTimes) +
+      f('resNotes', 'Other resources', { area: 1, rows: 2, ph: 'Site map, Wi-Fi, a link to share...' }) +
+      '<button class="bigset" id="bpCommon">' + I.res + 'Common resources (every show)</button>') +
+    sec('Notes for Jarvis', f('notes', 'Anything else', { area: 1, rows: 4 })) +
+    '<div class="bp-err" id="bpErr"></div>' +
+    '<button class="big ghost" id="bpSaveDraft">Save draft</button>' +
+    '<button class="big green" id="bpReady">' + I.check + 'Ready for Jarvis</button>' +
+    (c.id ? '<button class="bigset" id="bpCopy">' + I.plus + 'Start a new show from this one</button><button class="bigset" id="bpRm">Remove this show</button>' : '') + '</div>';
+  const calc = () => {
+    bpDerive(d);
+    $('#bpCost').textContent = d.costFull || 'Full cost code shows here.';
+    $('#bpTotal').textContent = d.staffTotal + ' staff on the grid (gates, directional, roaming, cover, GS Container, Oasis), plus ' + (+d.leads || 0) + ' leads and ' + ((+d.bo || 0) + (d.boLead ? 1 : 0)) + ' box office.';
+    $('#bpOT').textContent = 'Overtime: $' + (d.rateSup * 1.5).toFixed(2) + ' · $' + (d.rateLead * 1.5).toFixed(2) + ' · $' + (d.rateStaff * 1.5).toFixed(2);
+  };
+  const read = el => {
+    const k = el.dataset.k, val = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? '' : +el.value) : el.value;
+    const p = k.split('.');
+    if (p[0] === 'n') d.nights[+p[1]][p[2]] = val; else if (p[0] === 'g') d.gates[p[1]][p[2]] = val; else d[k] = val;
+  };
+  $('#main').querySelectorAll('[data-k]').forEach(el => {
+    el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'date' ? 'change' : 'input', () => {
+      read(el); calc(); c.dirty = true; store.set('bpDraft', c);
+      if (/^n\.\d+\.(date|kind)$/.test(el.dataset.k)) bpEdit();   // night headers and labels follow the date and kind
+      if (el.dataset.k === 'name') setTitle(d.name || 'New show');
+    });
+  });
+  calc();
+  $('#bpBack').onclick = () => { if (!c.dirty) store.set('bpDraft', null); bp.view = 'list'; renderBuilder(); };
+  $('#bpAddNight').onclick = () => { const last = d.nights[d.nights.length - 1], n = Object.assign(BP_NIGHT(), last ? { call: last.call, doors: last.doors, end: last.end, post: last.post, checkout: last.checkout } : {});
+    const ld = last && bpDate(last.date); if (ld) { ld.setDate(ld.getDate() + 1); n.date = ld.getFullYear() + '-' + String(ld.getMonth() + 1).padStart(2, '0') + '-' + String(ld.getDate()).padStart(2, '0'); }
+    d.nights.push(n); c.dirty = true; store.set('bpDraft', c); bpEdit(); };
+  $('#main').querySelectorAll('[data-rm]').forEach(b => { b.onclick = e => { e.preventDefault(); d.nights.splice(+b.dataset.rm, 1); c.dirty = true; store.set('bpDraft', c); bpEdit(); }; });
+  $('#bpCommon').onclick = () => { if (c.dirty) store.set('bpDraft', c); bp.view = 'list'; renderBuilder(); setTimeout(() => { const h = $('#bpCommonH'); if (h) h.scrollIntoView({ behavior: 'smooth' }); }, 50); };
+  $('#bpSaveDraft').onclick = () => bpSave('Draft');
+  $('#bpReady').onclick = () => bpSave('Ready');
+  if ($('#bpCopy')) $('#bpCopy').onclick = () => bpOpen({ data: d }, true);
+  let rmArmed = false;
+  if ($('#bpRm')) $('#bpRm').onclick = () => {
+    const b = $('#bpRm');
+    if (!rmArmed) { rmArmed = true; b.textContent = 'Tap again to remove ' + (d.name || 'this show'); b.classList.add('red'); return; }
+    b.disabled = true; b.textContent = 'Removing…';
+    call('api_builderRemove', AUTH.token, c.id).then(r => {
+      if (!r || !r.ok) { b.disabled = false; b.textContent = 'Remove this show'; rmArmed = false; b.classList.remove('red'); return toast((r && r.msg) || 'Could not remove it.'); }
+      bp.shows = r.shows || []; store.set('bpShows', bp.shows); store.set('bpDraft', null); bp.view = 'list'; bp.cur = null; toast('Removed.'); renderBuilder(true);
+    }).catch(() => { b.disabled = false; b.textContent = 'Remove this show'; rmArmed = false; b.classList.remove('red'); toast('No connection. Try again.'); });
+  };
+}
+function bpSave(status) {
+  const c = bp.cur, d = bpDerive(c.data), err = $('#bpErr');
+  const shows = bpNights(d).filter(n => n.kind === 'show');
+  const bad = !String(d.name || '').trim() ? 'Give the show its official name first.'
+    : status === 'Ready' && !shows.length ? 'Add at least one show night with a date.'
+    : status === 'Ready' && d.nights.some(n => !n.date) ? 'Every night needs a date (or remove the empty one).'
+    : status === 'Ready' && shows.some(n => !n.call || !n.doors || !n.end) ? 'Every show night needs a call time and show hours.'
+    : status === 'Ready' && !BP_GATES.some(([k]) => d.gates[k].open) ? 'Open at least one gate.' : '';
+  if (bad) { err.textContent = bad; err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  err.textContent = '';
+  const b = $(status === 'Ready' ? '#bpReady' : '#bpSaveDraft'), was = b.innerHTML;
+  b.disabled = true; b.innerHTML = 'Saving…';
+  if (!c.id) c.id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  call('api_builderSave', AUTH.token, { id: c.id, status: status, data: d, brief: bpBrief(d) }).then(r => {
+    b.disabled = false; b.innerHTML = was;
+    if (!r || !r.ok) { err.textContent = (r && r.msg) || 'Could not save. Try again.'; return; }
+    bp.shows = r.shows || []; store.set('bpShows', bp.shows); store.set('bpDraft', null);
+    c.status = status; toast(status === 'Ready' ? 'Saved. Jarvis can load ' + d.name + ' now.' : 'Draft saved.', 3500);
+    bp.view = 'list'; bp.cur = null; renderBuilder(true);
+  }).catch(() => { b.disabled = false; b.innerHTML = was; err.textContent = 'No connection. What you typed is kept on this device: try again.'; });
 }
 
 /* ============ wristbands ============ */
