@@ -849,9 +849,11 @@ function nightOf(ts) {
   return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
 }
 const openShift = p => p.shifts.filter(s => s.t.in && !s.t.out).sort((a, b) => b.t.in.localeCompare(a.t.in))[0];
-/** The shift a name pill shows: an open shift, else tonight's shift, else a blank one. */
-function curShift(p, now) {
-  return openShift(p) || p.shifts.find(s => s.night === nightOf(now)) || { night: '', t: blankT() };
+/** The shift a name pill shows: an open shift, else tonight's shift, else (when tonight is not a show day, e.g. the
+ *  days after the last night) the app's show day, else a blank one. Daniel 12/9: Sunday's punches vanished at noon Monday. */
+function curShift(p, now, fallbackNight) {
+  return openShift(p) || p.shifts.find(s => s.night === nightOf(now))
+    || (fallbackNight && p.shifts.find(s => s.night === fallbackNight)) || { night: '', t: blankT() };
 }
 const fmtDT = iso => iso ? new Date(iso).toLocaleString([], { weekday:'short', hour:'numeric', minute:'2-digit' }) : '';
 
@@ -898,7 +900,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '104';
+const BUILT_VERSION = '104.1';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -1834,7 +1836,8 @@ function V(raw) {
   const st = JSON.parse(JSON.stringify(base));
   S.pending.forEach(op => applyOp(st, op));
   const now = Date.now();
-  st.people.forEach(p => { p.shifts = p.shifts || []; const c = curShift(p, now); p.t = c.t; p.night = c.night; p.tcp = c.tcp || {}; });
+  const tn = nightOf(now), fbNight = st.activeDay && tn !== st.activeDay && !(st.days || []).some(d => d.key === tn) ? st.activeDay : '';
+  st.people.forEach(p => { p.shifts = p.shifts || []; const c = curShift(p, now, fbNight); p.t = c.t; p.night = c.night; p.tcp = c.tcp || {}; });
   // Day picker (12/6): Time Tracking on this device shows another show day. Only that page; placements and the rest stay on tonight.
   const vd = S.view === 'time' ? viewDayOf(st) : '';
   if (vd) {
