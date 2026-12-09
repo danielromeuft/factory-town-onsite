@@ -297,6 +297,9 @@ button.ios-r:active,a.ios-r:active,label.ios-r:active{background:#e5e5ea}
 .apdiscard{display:block;width:100%;background:none;border:0;color:#ff3b30;font-size:16px;font-weight:600;padding:12px 0 2px}
 .apbar{padding:10px 18px calc(12px + env(safe-area-inset-bottom));background:#f2f2f7;border-top:1px solid #d1d1d6}
 .apbar .bigset{margin-top:0}
+.apconf{margin:22px 0 8px}
+.apconfd{text-align:center;font-size:18px;font-weight:800;color:#15803d;padding:10px 0 0}
+.ios-r.apok .apnm{color:#15803d;font-weight:700}
 .apcode{width:100%;height:56px;border:2px solid var(--line);border-radius:16px;padding:0 16px;font-size:24px;font-weight:800;letter-spacing:.3em;text-align:center}
 .ios-sel{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 .ios-f{font-size:13px;color:#6d6d72;margin:7px 16px 0;line-height:1.35}
@@ -2360,6 +2363,10 @@ function allPunches(st, back) {
   const drafts = () => { try { return JSON.parse(localStorage.getItem(DK) || '{}') || {}; } catch (e) { return {}; } };
   const saveDrafts = d => { try { if (Object.keys(d).length) localStorage.setItem(DK, JSON.stringify(d)); else localStorage.removeItem(DK); } catch (e) {} };
   const dkey = (name, night) => name + '|' + night;
+  // Confirmed (Daniel 12/9): a person whose hours are checked. Their name turns green on the list. This device only.
+  const CK = 'ftos.apConfirmed:' + key;
+  const confirmed = () => { try { return JSON.parse(localStorage.getItem(CK) || '{}') || {}; } catch (e) { return {}; } };
+  const setConfirmed = (id, on) => { const c = confirmed(); if (on) c[id] = Date.now(); else delete c[id]; try { localStorage.setItem(CK, JSON.stringify(c)); } catch (e) {} };
   const dayLbl = d => String(d.label || d.key).split(' · ').pop();
   const fmtT = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''; };
   const hhmm = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) : ''; };
@@ -2398,8 +2405,9 @@ function allPunches(st, back) {
   const range = days.length ? dayLbl(days[0]) + (days.length > 1 ? ' to ' + dayLbl(days[days.length - 1]) : '') : '';
   const syncBar = () => {
     const n = Object.keys(drafts()).length;
-    return n ? '<div class="apbar"><button class="bigset dark" id="apSync">Sync ' + n + ' change' + (n === 1 ? '' : 's') + ' to Timesheet</button>' +
-      '<button class="apdiscard" id="apDiscard">Discard all changes</button></div>' : '';
+    // Always there (Daniel 12/9): write to the Master Timesheet any time, not only after every edit is done.
+    return '<div class="apbar"><button class="bigset dark" id="apSync">Write Edits to Master Timesheet' + (n ? ' (' + n + ')' : '') + '</button>' +
+      (n ? '<button class="apdiscard" id="apDiscard">Discard ' + n + ' change' + (n === 1 ? '' : 's') + ' not written yet</button>' : '') + '</div>';
   };
   const shell = (title, left, sub, body, search) => '<div class="apfull" id="apFull"><div class="apwrap"><div class="aphead">' + left +
     '<h2>' + esc(title) + '</h2><button id="apDone">Done</button></div>' + (sub ? '<div class="apsub">' + esc(sub) + '</div>' : '') +
@@ -2423,17 +2431,18 @@ function allPunches(st, back) {
     AP.who = ''; AP.edit = '';
     const all = people(), q = AP.q.trim().toLowerCase();
     let grand = 0, worked = 0;
+    const okSet = confirmed(), okN = all.filter(p => okSet[p.id]).length;
     const rows = all.map((p, i) => {
       const s = sumOf(shiftsOf(p.id));
       grand += s.tot; if (s.n) worked++;
       if (q && p.name.toLowerCase().indexOf(q) < 0) return '';
       const bad = AP.data ? issues(s.st) : '';
       const sub = (p.sub ? p.sub + ' · ' : '') + (!AP.data ? 'Loading…' : s.n ? s.n + ' of ' + days.length + ' days' + (s.open ? ' · still clocked in' : '') : 'No punches');
-      return '<button class="ios-r" id="apP' + i + '"><span class="l">' + esc(p.name) + '<small>' + esc(sub) + '</small>' +
+      return '<button class="ios-r' + (okSet[p.id] ? ' apok' : '') + '" id="apP' + i + '"><span class="l"><span class="apnm">' + esc(p.name) + (okSet[p.id] ? ' ✓' : '') + '</span><small>' + esc(sub) + '</small>' +
         (bad ? '<small class="apbad">' + esc(bad) + '</small>' : '') + (s.dr ? '<small class="apdr">' + s.dr + ' day' + (s.dr === 1 ? '' : 's') + ' edited, not synced yet</small>' : '') +
         '</span>' + (AP.data && s.n ? '<span class="v">' + hrs(s.tot) + ' hrs</span>' : '') + '<span class="chev">' + I.chev + '</span></button>';
     }).join('');
-    const sub = evName + (range ? ' · ' + range : '') + (AP.data ? ' · ' + worked + ' worked · ' + hrs(grand) + ' hrs in all' : '');
+    const sub = evName + (range ? ' · ' + range : '') + (AP.data ? ' · ' + worked + ' worked · ' + hrs(grand) + ' hrs in all' : '') + (okN ? ' · ' + okN + ' confirmed' : '');
     $('#modal').innerHTML = shell('All Punches', '', sub, legend +
       (AP.data === false ? '<div class="apmsg">Could not load the punches. Check the connection and open it again.</div>'
         : '<div class="ios-g">' + (rows || '<div class="ios-r muted"><span class="l">Nobody matches.</span></div>') + '</div>'), true);
@@ -2461,7 +2470,7 @@ function allPunches(st, back) {
         (AP.err ? '<div class="aperr">' + esc(AP.err) + '</div>' : '') +
         '<div class="apedbtns"><button class="bigset" id="apCancel">Cancel</button><button class="bigset dark" id="apSave">Save changes</button></div>' +
         (dr ? '<button class="apdiscard" id="apUndo">Undo my changes to this day' + (sheet && sheet.t && sheet.t.in ? '' : ' (back to no punches)') + '</button>' : '') +
-        '</div><div class="ios-f">Changes stay on this device until you tap Sync to Timesheet. Clear a time box to remove that punch.</div>';
+        '</div><div class="ios-f">Changes stay on this device until you tap Write Edits to Master Timesheet. Clear a time box to remove that punch.</div>';
     }
     const edBtn = '<button class="apedbtn" data-night="' + d.key + '">' + (t.in ? 'Edit' : 'Add punches') + '</button>';
     const head = '<div class="ios-h aphd"><span>' + esc(title) + '</span>' + edBtn + '</div>';
@@ -2485,10 +2494,19 @@ function allPunches(st, back) {
     const y = keepScroll && $('#apBody') ? $('#apBody').scrollTop : 0;
     const s = sumOf(shiftsOf(p.id)), bad = issues(s.st);
     const sub = (p.sub ? p.sub + ' · ' : '') + s.n + ' of ' + days.length + ' days · ' + hrs(s.tot) + ' hrs' + (s.open ? ' · ' + s.open + ' still clocked in' : '') + (bad ? ' · ' + bad : '');
-    $('#modal').innerHTML = shell(p.name, '<button id="apBack" class="apback">' + I.chev + '</button>', sub, legend + days.map(d => dayCard(p, d)).join(''), false);
+    const ok = !!confirmed()[p.id];
+    const conf = ok ? '<div class="apconf"><div class="apconfd">✓ Hours confirmed</div><button class="apdiscard" id="apConfirm">Undo Confirmed</button></div>'
+      : '<div class="apconf"><button class="bigset green" id="apConfirm">Confirmed</button></div>';
+    $('#modal').innerHTML = shell(p.name, '<button id="apBack" class="apback">' + I.chev + '</button>', sub, legend + days.map(d => dayCard(p, d)).join('') + conf, false);
     wireCommon();
     $('#apBody').scrollTop = y;
     $('#apBack').onclick = () => { if (AP.edit) { AP.edit = ''; AP.err = ''; } drawList(); };
+    // Confirmed: mark them and go straight back to the list (green name). Undo stays on this page.
+    $('#apConfirm').onclick = () => {
+      if (!ok && AP.edit) { toast('Save or cancel the day you are editing first.'); return; }
+      setConfirmed(p.id, !ok);
+      if (!ok) drawList(); else drawPerson(p, true);
+    };
     document.querySelectorAll('#apBody .apedbtn').forEach(b => b.onclick = () => {
       if (AP.edit && AP.edit !== b.dataset.night && !confirm('Leave the day you are editing without saving it?')) return;
       AP.edit = b.dataset.night; AP.err = ''; drawPerson(p, true);
@@ -2535,13 +2553,13 @@ function allPunches(st, back) {
   // Sync: manager code, every draft through api_editTimes (the OnSite data sheet), then the Master Timesheet.
   const askCode = () => {
     if (AP.edit) { toast('Save or cancel the day you are editing first.'); return; }
-    const n = Object.keys(drafts()).length; if (!n) return;
+    const n = Object.keys(drafts()).length;
     const box = document.createElement('div');
     box.className = 'overlay'; box.id = 'apCodeOv'; box.style.zIndex = 70;
-    box.innerHTML = '<div class="sheet"><div class="mname">Sync to Timesheet</div><div class="msub">Writes your ' + n + ' change' + (n === 1 ? '' : 's') +
-      ' to the OnSite data sheet, then every punch of ' + esc(evName) + ' to the Master Timesheet, colors and notes too. Enter your manager code.</div>' +
+    box.innerHTML = '<div class="sheet"><div class="mname">Write to Master Timesheet</div><div class="msub">' + (n ? 'Writes your ' + n + ' change' + (n === 1 ? '' : 's') +
+      ' to the OnSite data sheet, then e' : 'E') + 'very punch of ' + esc(evName) + ' goes to the Master Timesheet, colors and notes too. Enter your manager code.</div>' +
       '<input class="apcode" id="apCode" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6-digit code">' +
-      '<div class="aperr" id="apCodeErr"></div><button class="bigset dark" id="apGo">Sync</button><button class="bigset" id="apNo">Cancel</button></div>';
+      '<div class="aperr" id="apCodeErr"></div><button class="bigset dark" id="apGo">Write</button><button class="bigset" id="apNo">Cancel</button></div>';
     $('#apFull').appendChild(box);
     const inp = $('#apCode'); inp.focus();
     $('#apNo').onclick = () => box.remove();
@@ -2550,8 +2568,8 @@ function allPunches(st, back) {
       if (!/^\d{6}$/.test(pin)) { errEl.textContent = 'Enter the 6 digits.'; return; }
       btn.disabled = true; btn.textContent = 'Checking the code…'; errEl.textContent = '';
       let tok = '';
-      try { const r = await callSoc('api_checkPin', pin); if (r && r.ok && r.token) tok = r.token; else { errEl.textContent = (r && r.msg) || 'Wrong code.'; btn.disabled = false; btn.textContent = 'Sync'; return; } }
-      catch (e) { errEl.textContent = 'No connection. Try again.'; btn.disabled = false; btn.textContent = 'Sync'; return; }
+      try { const r = await callSoc('api_checkPin', pin); if (r && r.ok && r.token) tok = r.token; else { errEl.textContent = (r && r.msg) || 'Wrong code.'; btn.disabled = false; btn.textContent = 'Write'; return; } }
+      catch (e) { errEl.textContent = 'No connection. Try again.'; btn.disabled = false; btn.textContent = 'Write'; return; }
       inp.value = '';
       const list = Object.keys(drafts()).map(k => drafts()[k]);
       const failed = [];
@@ -2576,8 +2594,8 @@ function allPunches(st, back) {
         got.forEach(([k, v]) => { if (v) AP.data[k] = v; });
       } catch (e) {}
       redraw();
-      if (failed.length) { confirmBox('Some changes did not sync', failed.join('. '), 'OK', 'dark', redraw); $('#cNo').onclick = redraw; }
-      else toast((list.length - failed.length) + ' shift' + (list.length === 1 ? '' : 's') + ' saved. ' + msg, 7000);
+      if (failed.length) { confirmBox('Some changes were not written', failed.join('. '), 'OK', 'dark', redraw); $('#cNo').onclick = redraw; }
+      else toast((list.length ? list.length + ' shift' + (list.length === 1 ? '' : 's') + ' saved. ' : '') + (msg || 'Master Timesheet written.'), 7000);
     };
     $('#apGo').onclick = go;
     inp.onkeydown = e => { if (e.key === 'Enter') go(); };
