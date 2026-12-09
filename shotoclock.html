@@ -565,7 +565,9 @@ body.nosel,body.nosel *{-webkit-user-select:none!important;user-select:none!impo
 .venue{padding:14px;display:flex;flex-direction:column;gap:12px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.g21{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}   /* Box Office, GS, General Roaming (12/3), lined up with the gates */
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}   /* 12/9: split roaming, second row (Stage 4, Stage 2) */
+.zone .zedit{width:34px;height:34px;border-radius:17px;border:0;display:grid;place-items:center;background:#fff;color:#166534;box-shadow:0 0 0 1.5px #86efac;flex:none}
+.zone .zedit svg{width:17px;height:17px}
 .zone{position:relative;min-width:0;border-radius:22px;border:2px dashed;padding:12px 12px 14px;min-height:150px;display:flex;flex-direction:column;gap:10px;transition:background .12s,border-color .12s}
 .zone .zh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.zone .zh>div{min-width:0;flex:1}
 .zone .zt{font-size:19px;font-weight:900;letter-spacing:-.01em;line-height:1.1}
@@ -577,7 +579,7 @@ body.nosel,body.nosel *{-webkit-user-select:none!important;user-select:none!impo
 @container (max-width:120px){.zone .chip{flex-direction:column;align-items:center;gap:2px;padding:4px 3px;border-radius:14px}.zone .chip .x{flex:none;width:100%;text-align:center;line-height:1.15}}
 .zone.stage{border-color:#c4b5fd;background:#faf8ff;color:#5b21b6}.zone.stage .zc{background:var(--purple)}
 .zone.gallery{border-color:#f9a8d4;background:#fff7fb;color:#9d174d}.zone.gallery .zc{background:var(--pink)}
-.zone.roam{border-color:#86efac;background:#f5fef8;color:#166534;min-height:120px}.zone.roam .zc{background:var(--green)}
+.zone.roam{border-color:#86efac;background:#f5fef8;color:#166534;min-height:130px}.zone.roam .zc{background:var(--green)}
 .zone.gs{border-color:#f9a8d4;background:#fdf2f8;color:#9d174d;min-height:130px;border-style:solid}.zone.gs .zc{background:var(--pink)}
 .zone.box{border-color:#fcd34d;background:#fffbeb;color:#92400e;min-height:130px;border-style:solid}.zone.box .zc{background:#d97706}
 .zone.gate{border-color:#93c5fd;background:#f5f9ff;color:#1e40af;min-height:190px;border-style:solid}.zone.gate .zc{background:var(--blue)}
@@ -723,7 +725,7 @@ body.nosel,body.nosel *{-webkit-user-select:none!important;user-select:none!impo
   .mname{font-size:28px}
   .big{min-height:92px;font-size:26px}
   .row2{flex-direction:column;gap:0}
-  .g3,.g4,.g21{gap:8px}
+  .g2,.g3,.g4{gap:8px}
   .venue,.street{padding:10px}
   .zone{padding:8px;min-height:120px;border-radius:16px}
   .zone .zt{font-size:14px}.zone .zs{font-size:11px}
@@ -900,7 +902,7 @@ function totals(t) {
 // the screens then call OnSite's doPost with {fn: 'soc.<name>', args} as text/plain (no CORS preflight).
 // Since 2026-09-30 the server is part of the OnSite Apps Script project (ShotOclock.gs); there is no separate script.
 const IN_ONSITE = true;
-const BUILT_VERSION = '104.1';
+const BUILT_VERSION = '104.2';
 // Test mode (OnSite > Settings > Developer Settings, developer codes, this device only): everything here runs on the
 // sample data below (Mock) with the same rules, and nothing is read from or written to the sheets or TimeClock Plus.
 const TEST_MODE = (() => { try { const a = JSON.parse(localStorage.getItem('ftos.auth') || 'null'); return !!(a && a.dev && JSON.parse(localStorage.getItem('ftos.testMode') || 'null')); } catch (e) { return false; } })();
@@ -2221,7 +2223,7 @@ function schedDue(st, p) {
  * Everyone clocked in whose next scheduled break is inside the 5-minute ring (or already due and not gone yet),
  * in one column per spot on the Staff Placements map. Only spots with someone due get a column; a team that is
  * not on the map goes under Not placed. Same pills, rings and tap as Time Tracking. */
-const zoneKind = z => ([].concat(ZONES.top, ZONES.mid, [ZONES.box], [ZONES.gs], [ZONES.roam], ZONES.gates, ZONES.dirs).find(x => x[0] === z) || [])[2] || '';   // ZONES is defined further down
+const zoneKind = z => ([].concat([ZONES.roam], ZONES.stages, ZONES.row2, ZONES.gates, ZONES.dirs).find(x => x[0] === z) || [])[2] || '';   // ZONES is defined further down
 function soonList(st, now) {
   const zoneOf = {};
   placeItems(st).forEach(it => { if (!it.grey) (it.mem || []).forEach(m => { if (m.id) zoneOf[m.id] = it.zone || ''; }); });
@@ -2233,7 +2235,7 @@ function soonList(st, now) {
     if (p.pp && p.pp.hold) { held.push(p); return; }
     const due = schedDue(st, p);
     if (!due) return;
-    if (due - now <= RING_MS) out.push({ p, due, zone: ALL_ZONES.indexOf(zoneOf[p.id]) >= 0 ? zoneOf[p.id] : '' });
+    if (due - now <= RING_MS) out.push({ p, due, zone: ALL_ZONES.indexOf(zoneOf[p.id]) >= 0 ? (!roamSplit() && STAGE_ZONES.indexOf(zoneOf[p.id]) >= 0 ? 'General Roaming' : zoneOf[p.id]) : '' });
     else if (!next || due < next) next = due;
   });
   out.sort((a, b) => a.due - b.due || (a.p.show || a.p.name).localeCompare(b.p.show || b.p.name));
@@ -2658,16 +2660,33 @@ function saveEdit() {
 }
 
 /* ============ render: placements ============ */
+/* 12/9 (Daniel): General Roaming across the top; the stage roaming zones are hidden unless split with the pencil on
+ * General Roaming (per device, LS shotRoamSplit). Below it, left to right: Oasis, Gallery, GS Container, Box Office.
+ * Hidden stage zones still exist: anyone placed in one shows inside General Roaming until the zones are split again. */
 const ZONES = {
-  top: [['Stage 3','Cypress End','stage'],['Oasis','','stage'],['Stage 5','The Warehouse','stage'],['Stage 1','Infinity Room','stage']],
-  mid: [['Stage 4','The Park','stage'],['Stage 2','Chain Room','stage'],['Gallery','Z3TE1','gallery']],
+
   roam: ['General Roaming','','roam'],
-  gs: ['Guest Services Container','','gs'],
-  box: ['Box Office','','box'],   // 12/3: Daniel training people there
+  stages: [['Stage 3','Cypress End','stage'],['Stage 5','The Warehouse','stage'],['Stage 1','Infinity Room','stage'],['Stage 4','The Park','stage'],['Stage 2','Chain Room','stage']],
+  row2: [['Oasis','','stage'],['Gallery','Z3TE1','gallery'],['Guest Services Container','','gs'],['Box Office','','box']],   // Box Office 12/3: Daniel training people there
   gates: [['South Gate','','gate'],['VIP Gate','','gate'],['North Gate','','gate']],
   dirs: [['South Directional','','dir'],['VIP Directional','','dir'],['North Directional','','dir']],
 };
-const ALL_ZONES = [].concat(ZONES.top, ZONES.mid, [ZONES.box], [ZONES.gs], [ZONES.roam], ZONES.gates, ZONES.dirs).map(z => z[0]);
+const ALL_ZONES = [].concat([ZONES.roam], ZONES.stages, ZONES.row2, ZONES.gates, ZONES.dirs).map(z => z[0]);
+const STAGE_ZONES = ZONES.stages.map(z => z[0]);
+const roamSplit = () => !!LS.get('shotRoamSplit', false);
+/** The spots a person can be sent to on this device's map: the stage zones only while roaming is split. */
+const shownZones = () => roamSplit() ? ALL_ZONES : ALL_ZONES.filter(z => STAGE_ZONES.indexOf(z) < 0);
+function openRoamMenu() {
+  const split = roamSplit();
+  S.pop = { onAct: act => {
+    if (act === 'split' || act === 'merge') { LS.set('shotRoamSplit', act === 'split'); popClose(); renderAll(); }
+    else popClose();
+  } };
+  $('#modalRoot').innerHTML = `<div class="overlay actov" data-pact="bg"><div class="actsh"><div class="actg">`
+    + `<div class="actt">${split ? 'Roaming is split into ' + STAGE_ZONES.length + ' zones on this device' : 'General Roaming covers the whole venue'}</div>`
+    + (split ? `<button data-pact="merge">Back to one General Roaming</button>` : `<button data-pact="split">Split roaming zones</button>`)
+    + `</div><button class="actcancel" data-pact="close">Cancel</button></div></div>`;
+}
 function chipHtml(it) {
   const bl = it.gone ? { txt: it.gone, late: false } : it.grey ? backLabel(it.back, Date.now()) : null;
   const back = bl ? `<span class="bk ${bl.late ? 'late' : ''} ${it.gone ? 'gone' : ''}">${esc(bl.txt)}</span>` : '';
@@ -2802,8 +2821,9 @@ function updateRings() {
 }
 function zoneHtml([name, sub, cls], items, html) {
   // Leads always sit at the top of the zone they are placed in (Daniel 11/15); everyone else keeps their order.
-  const here = items.filter(i => i.zone === name).map((it, n) => [it, n]).sort((a, b) => ((b[0].kind === 'lead') - (a[0].kind === 'lead')) || a[1] - b[1]).map(x => x[0]);
-  return `<div class="zone ${cls} ${S.selKey ? 'armed' : ''}" data-drop="${esc(name)}"><div class="zh"><div><div class="zt fit">${esc(name)}</div>${sub ? `<div class="zs fit">${esc(sub)}</div>` : ''}</div>${here.length ? `<span class="zc">${here.length}</span>` : ''}</div><div class="zb">${here.map(html || chipHtml).join('')}</div></div>`;
+  const roam = cls === 'roam', merged = roam && !roamSplit();
+  const here = items.filter(i => i.zone === name || (merged && STAGE_ZONES.indexOf(i.zone) >= 0)).map((it, n) => [it, n]).sort((a, b) => ((b[0].kind === 'lead') - (a[0].kind === 'lead')) || a[1] - b[1]).map(x => x[0]);
+  return `<div class="zone ${cls} ${S.selKey ? 'armed' : ''}" data-drop="${esc(name)}"><div class="zh"><div><div class="zt fit">${esc(name)}</div>${sub ? `<div class="zs fit">${esc(sub)}</div>` : ''}</div>${here.length ? `<span class="zc">${here.length}</span>` : ''}${roam && !VIEW_ONLY ? `<button class="zedit" id="roamEdit" aria-label="Split roaming zones">${I.pencil}</button>` : ''}</div><div class="zb">${here.map(html || chipHtml).join('')}</div></div>`;
 }
 // Department heads float and are never placed.
 const NEVER_PLACE = /\b(daniel|aria)\b/i;
@@ -2813,9 +2833,9 @@ function mapHtml(items, html) {
   return `<div class="map">
       <div class="rail">Seaboard Airline Railroad<span class="compass">${I.north}N</span></div>
       <div class="venue">
-        <div class="g4">${ZONES.top.map(z).join('')}</div>
-        <div class="g3">${ZONES.mid.map(z).join('')}</div>
-        <div class="g21">${z(ZONES.box)}${z(ZONES.gs)}${z(ZONES.roam)}</div>
+        ${z(ZONES.roam)}
+        ${roamSplit() ? `<div class="g3">${ZONES.stages.slice(0, 3).map(z).join('')}</div><div class="g2">${ZONES.stages.slice(3).map(z).join('')}</div>` : ''}
+        <div class="g4">${ZONES.row2.map(z).join('')}</div>
         <div class="g3">${ZONES.gates.map(z).join('')}</div>
       </div>
       <div class="wall"></div>
@@ -3329,6 +3349,7 @@ function autoScroll() {
 document.addEventListener('click', e => {
   if (suppressClick || VIEW_ONLY || S.pop || (S.view !== 'place' && !kitView()) || S.settingsOpen) return;
   if (S.view === 'place' && e.target.closest('#efab')) { if (S.edit) savePartners(); else startEdit(); return; }
+  if (S.view === 'place' && e.target.closest('#roamEdit')) { if (!S.selKey) openRoamMenu(); else dropOn(S.selKey, 'General Roaming'); return; }
   if (S.selKey && !e.target.closest('[data-chip]') && !e.target.closest('.rsearch')) {
     const z = e.target.closest('[data-drop]');
     if (z) dropOn(S.selKey, z.dataset.drop); else { S.selKey = null; renderAll(); }
@@ -3567,7 +3588,7 @@ function whereHtml(m, p) {
   const zb = (z, cls, label) => `<button class="big ${cls}" data-act="retGo" data-zone="${esc(z)}">${label}</button>`;
   let html = `<div class="done retdone">${m.done.html}</div>`;
   if (m.more || !main) {
-    html += `<div class="retq">${main ? 'Send ' + first + ' where?' : 'Where does ' + first + ' go now?'}</div><div class="retgrid">${ALL_ZONES.map(z => `<button class="${z === main ? 'on' : ''}" data-act="retGo" data-zone="${esc(z)}">${esc(z)}</button>`).join('')}</div>`;
+    html += `<div class="retq">${main ? 'Send ' + first + ' where?' : 'Where does ' + first + ' go now?'}</div><div class="retgrid">${shownZones().map(z => `<button class="${z === main ? 'on' : ''}" data-act="retGo" data-zone="${esc(z)}">${esc(z)}</button>`).join('')}</div>`;
   } else {
     html += `<div class="retq">${moved ? 'The schedule has ' + first + ' at <b>' + esc(pl.sched) + '</b> after this break' + (pl.prev ? ' (was at ' + esc(pl.prev) + ')' : '') + '.' : 'Before the break: <b>' + esc(pl.prev) + '</b>. Still needed there?'}</div>`
       + zb(main, 'green', I.check + (moved ? 'Send to ' : 'Return to ') + esc(main))
