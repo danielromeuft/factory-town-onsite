@@ -263,6 +263,7 @@ button.ios-r:active,a.ios-r:active,label.ios-r:active{background:#e5e5ea}
 .ios-r .chev svg{width:14px;height:14px}
 /* View all punches (12/9): full screen over Settings */
 .apfull{position:fixed;inset:0;z-index:60;background:#f2f2f7;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.apwrap{width:100%;max-width:680px;margin:0 auto;flex:1;min-height:0;display:flex;flex-direction:column}   /* centered: times are not at the far edge */
 .aphead{display:flex;align-items:center;gap:8px;padding:14px 18px 4px}
 .aphead h2{flex:1;min-width:0;margin:0;font-size:30px;font-weight:900;letter-spacing:-.02em;line-height:1.1;word-break:break-word}
 .aphead #apDone{font-size:18px;font-weight:700;color:#007aff;background:none;border:0;padding:8px 2px}
@@ -277,6 +278,26 @@ button.ios-r:active,a.ios-r:active,label.ios-r:active{background:#e5e5ea}
 .aplegend span{font-size:13px;font-weight:700;color:#3a3a3c;padding:4px 9px;border-radius:8px;border:1px solid #d1d1d6}
 .ios-r .l small.apbad{color:#b45309;font-weight:700}
 .ios-r.aprow .l small{color:#3a3a3c}
+.ios-r .l small.apdr,.apdrf{color:#007aff;font-weight:700}
+.ios-g.apdraft{box-shadow:0 0 0 2px #007aff}
+.ios-h.aphd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.apedbtn{font-size:15px;font-weight:700;color:#007aff;background:none;border:0;padding:4px 0;text-transform:none;letter-spacing:0}
+.apedit{padding:6px 14px 14px}
+.apedrow{padding:12px 0;border-bottom:1px solid #e3e3e8}
+.apedtop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.apedl{font-size:18px;font-weight:600}
+.apin{height:42px;border:1.5px solid #d1d1d6;border-radius:10px;padding:0 10px;font-size:18px;font-weight:600;background:#fff;min-width:130px}
+.apchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
+.apchip{font-size:13px;font-weight:700;color:#3a3a3c;padding:6px 10px;border-radius:9px;border:1.5px solid #d1d1d6}
+.apchip.on{border-color:#111;box-shadow:0 0 0 1.5px #111}
+.apnote{width:100%;height:40px;border:1.5px solid #e3e3e8;border-radius:10px;padding:0 10px;font-size:16px;background:#fafafa}
+.apedbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.apedbtns .bigset{min-height:52px;font-size:18px}
+.aperr{color:var(--red);font-weight:700;margin:10px 0 0}
+.apdiscard{display:block;width:100%;background:none;border:0;color:#ff3b30;font-size:16px;font-weight:600;padding:12px 0 2px}
+.apbar{padding:10px 18px calc(12px + env(safe-area-inset-bottom));background:#f2f2f7;border-top:1px solid #d1d1d6}
+.apbar .bigset{margin-top:0}
+.apcode{width:100%;height:56px;border:2px solid var(--line);border-radius:16px;padding:0 16px;font-size:24px;font-weight:800;letter-spacing:.3em;text-align:center}
 .ios-sel{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 .ios-f{font-size:13px;color:#6d6d72;margin:7px 16px 0;line-height:1.35}
 .tg{width:51px;height:31px;border-radius:999px;background:#e9e9eb;position:relative;flex:none;transition:background .2s;padding:0}
@@ -652,7 +673,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '104.2';
+const APP_VERSION = '104.3';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -2320,37 +2341,51 @@ function callSoc(fn, ...args) {
 /* View all punches (Daniel 12/9): Settings > TCP > View all punches. A full-screen list of everyone on the show's roster
  * with their nights and total hours; tap a name for every punch of every show day. Reads each show day with
  * api_dayTimes (signed in, read only), all days at once, every time it opens. Hours are clock-in to clock-out, like
- * Shift Hrs on the day sheets. Daniel 12/9: a direct reflection of the data sheets, so each punch carries its TCP audit
- * color (same fills as the sheet cells) and its notes (audit notes and managers' punch notes, tcp.n). */
-const AP = { key: '', data: null, at: 0, q: '', who: '', y: 0 };
+ * Shift Hrs on the day sheets. Each punch carries its TCP audit color (same fills as the sheet cells) and its notes
+ * (audit notes and managers' punch notes, tcp.n), so the page is a direct reflection of the data sheets.
+ * Final audit (Daniel 12/9): Edit on a day card changes times, colors and notes as DRAFTS kept on this device only
+ * (LS ftos.apDrafts:<event>). Nothing is written until "Sync to Timesheet" at the bottom: manager code (api_checkPin),
+ * each changed shift through api_editTimes (OnSite data sheet, edit log), then api_syncTimesheet({ final }) writes the
+ * whole show to the Master Timesheet, even after Close Out (server BUILD 80). The page is centered (max 680 px). */
+const AP = { key: '', data: null, at: 0, q: '', who: '', y: 0, edit: '', err: '' };
 const AP_TCP = { ok: ['Not Audited', ''], good: ['TCP Match', '#dcfce7'], wrong: ['TCP Incorrect', '#fef9c3'], miss: ['Missed Punch', '#fed7aa'], none: ['TCP Inactive', '#fee2e2'] };
 const AP_KEYS = [['in', 'Clock In'], ['b1o', 'Break 1 Out'], ['b1i', 'Break 1 In'], ['b2o', 'Break 2 Out'], ['b2i', 'Break 2 In'], ['out', 'Clock Out']];
 function allPunches(st, back) {
   const days = (st.days || []).slice().sort((a, b) => a.key < b.key ? -1 : 1);
   const evName = (st.event || {}).name || 'This show';
   const key = evName + '|' + days.map(d => d.key).join(',');
-  if (AP.key !== key) Object.assign(AP, { key: key, data: null, at: 0, q: '', who: '', y: 0 });
-  AP.who = '';
+  if (AP.key !== key) Object.assign(AP, { key: key, data: null, at: 0, q: '', who: '', y: 0, edit: '', err: '' });
+  AP.who = ''; AP.edit = ''; AP.err = '';
+  const DK = 'ftos.apDrafts:' + key;
+  const drafts = () => { try { return JSON.parse(localStorage.getItem(DK) || '{}') || {}; } catch (e) { return {}; } };
+  const saveDrafts = d => { try { if (Object.keys(d).length) localStorage.setItem(DK, JSON.stringify(d)); else localStorage.removeItem(DK); } catch (e) {} };
+  const dkey = (name, night) => name + '|' + night;
   const dayLbl = d => String(d.label || d.key).split(' · ').pop();
   const fmtT = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''; };
+  const hhmm = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) : ''; };
+  // A typed HH:MM on a show night: noon or later is that date, before noon is the morning after (the app's night rule).
+  const fromHHMM = (night, v) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ''); if (!m) return ''; const [y, mo, d] = night.split('-').map(Number), h = +m[1];
+    return new Date(y, mo - 1, d + (h < 12 ? 1 : 0), h, +m[2], 0, 0).toISOString(); };
   const ms = (a, b) => a && b ? Math.max(0, new Date(b) - new Date(a)) : 0;
   const hrs = n => (Math.round(n / 36e3) / 100).toFixed(2);
-  // One person's shifts, one per show day (the first row of that day)
-  const shiftsOf = name => {
-    const out = {};
-    days.forEach(d => { const s = ((AP.data || {})[d.key] || {})[name]; if (s && s.length) out[d.key] = s[0]; });
-    return out;
+  const sheetShift = (name, night) => { const s = ((AP.data || {})[night] || {})[name]; return s && s.length ? s[0] : null; };
+  // What the page shows: this device's draft if there is one, else the sheet.
+  const shiftOf = (name, night) => {
+    const dr = drafts()[dkey(name, night)];
+    if (dr) return { t: dr.times, tcp: Object.assign({}, dr.tcp, Object.keys(dr.notes || {}).length ? { n: dr.notes } : {}), edited: true, draft: true };
+    return sheetShift(name, night);
   };
+  const shiftsOf = name => { const out = {}; days.forEach(d => { const s = shiftOf(name, d.key); if (s && s.t && s.t.in) out[d.key] = s; }); return out; };
   const tcpOf = (x, k) => { const v = ((x && x.tcp) || {})[k]; return AP_TCP[v] ? v : 'ok'; };
   const noteOf = (x, k) => { const n = ((x && x.tcp) || {}).n; return n && typeof n === 'object' && n[k] ? String(n[k]) : ''; };
   const sumOf = sh => {
-    let tot = 0, n = 0, open = 0;
+    let tot = 0, n = 0, open = 0, dr = 0;
     const st = { good: 0, wrong: 0, miss: 0, none: 0, ok: 0 };
     Object.keys(sh).forEach(k => {
-      const x = sh[k], t = x.t || {}; if (!t.in) return; n++; if (t.out) tot += ms(t.in, t.out); else open++;
+      const x = sh[k], t = x.t || {}; if (!t.in) return; n++; if (x.draft) dr++; if (t.out) tot += ms(t.in, t.out); else open++;
       AP_KEYS.forEach(([pk]) => { if (t[pk]) st[tcpOf(x, pk)]++; });
     });
-    return { tot, n, open, st };
+    return { tot, n, open, st, dr };
   };
   const issues = st => ['wrong', 'miss', 'none'].filter(k => st[k]).map(k => st[k] + ' ' + AP_TCP[k][0]).join(' · ');
   const legend = '<div class="aplegend">' + ['ok', 'good', 'wrong', 'miss', 'none'].map(k => '<span style="background:' + (AP_TCP[k][1] || '#fff') + '">' + AP_TCP[k][0] + '</span>').join('') + '</div>';
@@ -2361,14 +2396,31 @@ function allPunches(st, back) {
     return list.sort((a, b) => a.name.localeCompare(b.name));
   };
   const range = days.length ? dayLbl(days[0]) + (days.length > 1 ? ' to ' + dayLbl(days[days.length - 1]) : '') : '';
-  const shell = (title, left, sub, body, search) => '<div class="apfull" id="apFull"><div class="aphead">' + left +
+  const syncBar = () => {
+    const n = Object.keys(drafts()).length;
+    return n ? '<div class="apbar"><button class="bigset dark" id="apSync">Sync ' + n + ' change' + (n === 1 ? '' : 's') + ' to Timesheet</button>' +
+      '<button class="apdiscard" id="apDiscard">Discard all changes</button></div>' : '';
+  };
+  const shell = (title, left, sub, body, search) => '<div class="apfull" id="apFull"><div class="apwrap"><div class="aphead">' + left +
     '<h2>' + esc(title) + '</h2><button id="apDone">Done</button></div>' + (sub ? '<div class="apsub">' + esc(sub) + '</div>' : '') +
     (search ? '<input class="apsearch" id="apQ" type="search" placeholder="Search names" autocomplete="off" value="' + esc(AP.q) + '">' : '') +
-    '<div class="apbody" id="apBody">' + body + '</div></div>';
-  const wireDone = () => { $('#apDone').onclick = () => { AP.who = ''; back(); }; };
+    '<div class="apbody" id="apBody">' + body + '</div>' + syncBar() + '</div></div>';
+  const redraw = () => { if (!AP.who) drawList(); else { const p = people().find(x => x.id === AP.who); if (p) drawPerson(p, true); else drawList(); } };
+  const wireCommon = () => {
+    $('#apDone').onclick = () => {
+      if (AP.edit) { AP.edit = ''; AP.err = ''; }
+      AP.who = ''; back();
+    };
+    const sy = $('#apSync'); if (sy) sy.onclick = askCode;
+    const dc = $('#apDiscard'); if (dc) dc.onclick = () => {
+      const n = Object.keys(drafts()).length;
+      confirmBox('Discard ' + n + ' change' + (n === 1 ? '' : 's') + '?', 'Your edits on this page go away. The sheets were never changed.', 'Discard', 'red', () => { saveDrafts({}); AP.edit = ''; redraw(); });
+      $('#cNo').onclick = redraw;
+    };
+  };
 
   const drawList = () => {
-    AP.who = '';
+    AP.who = ''; AP.edit = '';
     const all = people(), q = AP.q.trim().toLowerCase();
     let grand = 0, worked = 0;
     const rows = all.map((p, i) => {
@@ -2378,44 +2430,157 @@ function allPunches(st, back) {
       const bad = AP.data ? issues(s.st) : '';
       const sub = (p.sub ? p.sub + ' · ' : '') + (!AP.data ? 'Loading…' : s.n ? s.n + ' of ' + days.length + ' days' + (s.open ? ' · still clocked in' : '') : 'No punches');
       return '<button class="ios-r" id="apP' + i + '"><span class="l">' + esc(p.name) + '<small>' + esc(sub) + '</small>' +
-        (bad ? '<small class="apbad">' + esc(bad) + '</small>' : '') + '</span>' + (AP.data && s.n ? '<span class="v">' + hrs(s.tot) + ' hrs</span>' : '') +
-        '<span class="chev">' + I.chev + '</span></button>';
+        (bad ? '<small class="apbad">' + esc(bad) + '</small>' : '') + (s.dr ? '<small class="apdr">' + s.dr + ' day' + (s.dr === 1 ? '' : 's') + ' edited, not synced yet</small>' : '') +
+        '</span>' + (AP.data && s.n ? '<span class="v">' + hrs(s.tot) + ' hrs</span>' : '') + '<span class="chev">' + I.chev + '</span></button>';
     }).join('');
     const sub = evName + (range ? ' · ' + range : '') + (AP.data ? ' · ' + worked + ' worked · ' + hrs(grand) + ' hrs in all' : '');
     $('#modal').innerHTML = shell('All Punches', '', sub, legend +
       (AP.data === false ? '<div class="apmsg">Could not load the punches. Check the connection and open it again.</div>'
         : '<div class="ios-g">' + (rows || '<div class="ios-r muted"><span class="l">Nobody matches.</span></div>') + '</div>'), true);
-    wireDone();
+    wireCommon();
     const body = $('#apBody'); body.scrollTop = AP.y; body.onscroll = () => { AP.y = body.scrollTop; };
     const qi = $('#apQ');
     qi.oninput = () => { AP.q = qi.value; AP.y = 0; const pos = qi.selectionStart; drawList(); const n = $('#apQ'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} };
     all.forEach((p, i) => { const b = $('#apP' + i); if (b) b.onclick = () => { if (!AP.data) return; AP.who = p.id; drawPerson(p); }; });
   };
 
-  const drawPerson = p => {
-    const sh = shiftsOf(p.id), s = sumOf(sh);
-    const secs = days.map(d => {
-      const x = sh[d.key], t = (x && x.t) || {};
-      if (!t.in) return ios.sec(d.label || d.key, ios.row('No punches', { cls: 'muted' }));
-      // One row per punch, like the day sheet's columns: TCP color as the row fill, status and notes underneath.
-      const rows = AP_KEYS.filter(([k]) => t[k] || k === 'out').map(([k, lab]) => {
-        const v = t[k] ? tcpOf(x, k) : 'ok', note = noteOf(x, k), fill = AP_TCP[v][1];
-        const sub = [t[k] ? AP_TCP[v][0] : '', note].filter(Boolean).join(' · ');
-        const val = t[k] ? fmtT(t[k]) : 'Still clocked in';
-        return '<div class="ios-r aprow"' + (fill ? ' style="background:' + fill + '"' : '') + '><span class="l">' + esc(lab) +
-          (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="v"' + (t[k] ? '' : ' style="color:var(--red)"') + '>' + esc(val) + '</span></div>';
+  // One day card. Read: one row per punch like the sheet columns, TCP color as the fill, status and notes under it.
+  // Edit (AP.edit = night): a time box, the five colors and a note for every punch, then Save changes / Cancel.
+  const dayCard = (p, d) => {
+    const x = shiftOf(p.id, d.key), t = (x && x.t) || {}, title = d.label || d.key;
+    if (AP.edit === d.key) {
+      const rows = AP_KEYS.map(([k, lab]) => {
+        const v = t[k] ? tcpOf(x, k) : 'ok';
+        return '<div class="apedrow" data-k="' + k + '"><div class="apedtop"><span class="apedl">' + esc(lab) + '</span>' +
+          '<input type="time" class="apin" data-k="' + k + '" value="' + hhmm(t[k]) + '"></div>' +
+          '<div class="apchips">' + Object.keys(AP_TCP).map(c => '<button class="apchip' + (c === v ? ' on' : '') + '" data-k="' + k + '" data-c="' + c + '" style="background:' + (AP_TCP[c][1] || '#fff') + '">' + AP_TCP[c][0] + '</button>').join('') + '</div>' +
+          '<input class="apnote" data-k="' + k + '" placeholder="Note" value="' + esc(noteOf(x, k)) + '"></div>';
       }).join('');
-      const bm = ms(t.b1o, t.b1i) + ms(t.b2o, t.b2i);
-      return ios.sec(d.label || d.key, rows +
-        (bm ? ios.row('Break Min', { val: String(Math.round(bm / 6e4)) }) : '') +
-        ios.row('Shift Hrs', { val: t.out ? hrs(ms(t.in, t.out)) : '', vcol: 'var(--ink)' }),
-        x.edited ? 'Edited by a manager' : '');
+      const sheet = sheetShift(p.id, d.key), dr = drafts()[dkey(p.id, d.key)];
+      return '<div class="ios-h">' + esc(title) + '</div><div class="ios-g apedit" id="apEdit">' + rows +
+        (AP.err ? '<div class="aperr">' + esc(AP.err) + '</div>' : '') +
+        '<div class="apedbtns"><button class="bigset" id="apCancel">Cancel</button><button class="bigset dark" id="apSave">Save changes</button></div>' +
+        (dr ? '<button class="apdiscard" id="apUndo">Undo my changes to this day' + (sheet && sheet.t && sheet.t.in ? '' : ' (back to no punches)') + '</button>' : '') +
+        '</div><div class="ios-f">Changes stay on this device until you tap Sync to Timesheet. Clear a time box to remove that punch.</div>';
+    }
+    const edBtn = '<button class="apedbtn" data-night="' + d.key + '">' + (t.in ? 'Edit' : 'Add punches') + '</button>';
+    const head = '<div class="ios-h aphd"><span>' + esc(title) + '</span>' + edBtn + '</div>';
+    if (!t.in) return head + '<div class="ios-g"><div class="ios-r muted"><span class="l">No punches</span></div></div>' + (x && x.draft ? '<div class="ios-f apdrf">Edited here, not synced yet</div>' : '');
+    const rows = AP_KEYS.filter(([k]) => t[k] || k === 'out').map(([k, lab]) => {
+      const v = t[k] ? tcpOf(x, k) : 'ok', note = noteOf(x, k), fill = AP_TCP[v][1];
+      const sub = [t[k] ? AP_TCP[v][0] : '', note].filter(Boolean).join(' · ');
+      const val = t[k] ? fmtT(t[k]) : 'Still clocked in';
+      return '<div class="ios-r aprow"' + (fill ? ' style="background:' + fill + '"' : '') + '><span class="l">' + esc(lab) +
+        (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="v"' + (t[k] ? '' : ' style="color:var(--red)"') + '>' + esc(val) + '</span></div>';
     }).join('');
-    const bad = issues(s.st);
+    const bm = ms(t.b1o, t.b1i) + ms(t.b2o, t.b2i);
+    const foot = [x.draft ? 'Edited here, not synced yet' : x.edited ? 'Edited by a manager' : ''].filter(Boolean).join('');
+    return head + '<div class="ios-g' + (x.draft ? ' apdraft' : '') + '">' + rows +
+      (bm ? ios.row('Break Min', { val: String(Math.round(bm / 6e4)) }) : '') +
+      ios.row('Shift Hrs', { val: t.out ? hrs(ms(t.in, t.out)) : '', vcol: 'var(--ink)' }) + '</div>' +
+      (foot ? '<div class="ios-f' + (x.draft ? ' apdrf' : '') + '">' + esc(foot) + '</div>' : '');
+  };
+
+  const drawPerson = (p, keepScroll) => {
+    const y = keepScroll && $('#apBody') ? $('#apBody').scrollTop : 0;
+    const s = sumOf(shiftsOf(p.id)), bad = issues(s.st);
     const sub = (p.sub ? p.sub + ' · ' : '') + s.n + ' of ' + days.length + ' days · ' + hrs(s.tot) + ' hrs' + (s.open ? ' · ' + s.open + ' still clocked in' : '') + (bad ? ' · ' + bad : '');
-    $('#modal').innerHTML = shell(p.name, '<button id="apBack" class="apback">' + I.chev + '</button>', sub, legend + secs, false);
-    wireDone();
-    $('#apBack').onclick = drawList;
+    $('#modal').innerHTML = shell(p.name, '<button id="apBack" class="apback">' + I.chev + '</button>', sub, legend + days.map(d => dayCard(p, d)).join(''), false);
+    wireCommon();
+    $('#apBody').scrollTop = y;
+    $('#apBack').onclick = () => { if (AP.edit) { AP.edit = ''; AP.err = ''; } drawList(); };
+    document.querySelectorAll('#apBody .apedbtn').forEach(b => b.onclick = () => {
+      if (AP.edit && AP.edit !== b.dataset.night && !confirm('Leave the day you are editing without saving it?')) return;
+      AP.edit = b.dataset.night; AP.err = ''; drawPerson(p, true);
+    });
+    const ed = $('#apEdit'); if (!ed) return;
+    ed.querySelectorAll('.apchip').forEach(c => c.onclick = () => {
+      ed.querySelectorAll('.apchip[data-k="' + c.dataset.k + '"]').forEach(o => o.classList.toggle('on', o === c));
+    });
+    $('#apCancel').onclick = () => { AP.edit = ''; AP.err = ''; drawPerson(p, true); };
+    const und = $('#apUndo'); if (und) und.onclick = () => { const all = drafts(); delete all[dkey(p.id, AP.edit)]; saveDrafts(all); AP.edit = ''; AP.err = ''; drawPerson(p, true); };
+    $('#apSave').onclick = () => {
+      const night = AP.edit, cur = shiftOf(p.id, night), ct = (cur && cur.t) || {};
+      const times = {}, tcp = {}, notes = {};
+      AP_KEYS.forEach(([k]) => {
+        const v = ed.querySelector('.apin[data-k="' + k + '"]').value;
+        times[k] = !v ? '' : v === hhmm(ct[k]) ? ct[k] : fromHHMM(night, v);   // unchanged boxes keep the exact time (seconds)
+        const c = ed.querySelector('.apchip.on[data-k="' + k + '"]');
+        if (times[k]) tcp[k] = c ? c.dataset.c : 'ok';
+        const n = ed.querySelector('.apnote[data-k="' + k + '"]').value.replace(/\s+/g, ' ').trim();
+        if (n && times[k]) notes[k] = n;
+      });
+      // Same rules as Edit Times in Shot O'clock, plus the times must run in order.
+      const d = times, order = AP_KEYS.map(([k]) => d[k]).filter(Boolean);
+      let err = '';
+      if (!d.in && AP_KEYS.some(([k]) => d[k])) err = 'Clock In is required.';
+      else if ((d.b1i && !d.b1o) || (d.b2i && !d.b2o)) err = 'Every Break In needs a Break Out.';
+      else if (d.out && ((d.b1o && !d.b1i) || (d.b2o && !d.b2i))) err = 'Add the Break In time before the Clock Out.';
+      else if (d.b2o && !d.b1o) err = 'Use Break 1 before Break 2.';
+      else if (order.some((v, i) => i && new Date(v) < new Date(order[i - 1]))) err = 'The times are out of order. Check them top to bottom.';
+      if (err) { AP.err = err; drawPerson(p, true); return; }
+      // Same as the sheet: no draft.
+      const sh = sheetShift(p.id, night), stt = (sh && sh.t) || {};
+      const same = AP_KEYS.every(([k]) => (d[k] ? new Date(d[k]).getTime() : 0) === (stt[k] ? new Date(stt[k]).getTime() : 0)
+        && (d[k] ? tcp[k] === tcpOf(sh, k) && (notes[k] || '') === noteOf(sh, k) : true));
+      const all = drafts();
+      if (same) delete all[dkey(p.id, night)];
+      else all[dkey(p.id, night)] = { name: p.id, night: night, times: times, tcp: tcp, notes: notes, at: Date.now() };
+      saveDrafts(all);
+      AP.edit = ''; AP.err = '';
+      drawPerson(p, true);
+    };
+  };
+
+  // Sync: manager code, every draft through api_editTimes (the OnSite data sheet), then the Master Timesheet.
+  const askCode = () => {
+    if (AP.edit) { toast('Save or cancel the day you are editing first.'); return; }
+    const n = Object.keys(drafts()).length; if (!n) return;
+    const box = document.createElement('div');
+    box.className = 'overlay'; box.id = 'apCodeOv'; box.style.zIndex = 70;
+    box.innerHTML = '<div class="sheet"><div class="mname">Sync to Timesheet</div><div class="msub">Writes your ' + n + ' change' + (n === 1 ? '' : 's') +
+      ' to the OnSite data sheet, then every punch of ' + esc(evName) + ' to the Master Timesheet, colors and notes too. Enter your manager code.</div>' +
+      '<input class="apcode" id="apCode" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6-digit code">' +
+      '<div class="aperr" id="apCodeErr"></div><button class="bigset dark" id="apGo">Sync</button><button class="bigset" id="apNo">Cancel</button></div>';
+    $('#apFull').appendChild(box);
+    const inp = $('#apCode'); inp.focus();
+    $('#apNo').onclick = () => box.remove();
+    const go = async () => {
+      const pin = inp.value.trim(), errEl = $('#apCodeErr'), btn = $('#apGo');
+      if (!/^\d{6}$/.test(pin)) { errEl.textContent = 'Enter the 6 digits.'; return; }
+      btn.disabled = true; btn.textContent = 'Checking the code…'; errEl.textContent = '';
+      let tok = '';
+      try { const r = await callSoc('api_checkPin', pin); if (r && r.ok && r.token) tok = r.token; else { errEl.textContent = (r && r.msg) || 'Wrong code.'; btn.disabled = false; btn.textContent = 'Sync'; return; } }
+      catch (e) { errEl.textContent = 'No connection. Try again.'; btn.disabled = false; btn.textContent = 'Sync'; return; }
+      inp.value = '';
+      const list = Object.keys(drafts()).map(k => drafts()[k]);
+      const failed = [];
+      for (let i = 0; i < list.length; i++) {
+        const dr = list[i];
+        btn.textContent = 'Saving ' + (i + 1) + ' of ' + list.length + '…';
+        try {
+          const r = await callSoc('api_editTimes', { id: dr.name, night: dr.night, times: dr.times, tcp: dr.tcp, notes: dr.notes, token: tok,
+            opId: 'ap' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) });
+          if (r && r.ok) { const all = drafts(); delete all[dkey(dr.name, dr.night)]; saveDrafts(all); }
+          else failed.push(dr.name + ' (' + dr.night.slice(5).replace('-', '/') + '): ' + ((r && r.msg) || 'not saved'));
+        } catch (e) { failed.push(dr.name + ': no connection'); }
+      }
+      btn.textContent = 'Writing to the Master Timesheet…';
+      let msg = '';
+      try { const r = await callSoc('api_syncTimesheet', { final: true, token: tok }); msg = (r && r.msg) || ''; if (r && r.ok === false) failed.push('Master Timesheet: ' + (msg || 'not written')); }
+      catch (e) { failed.push('Master Timesheet: no connection'); }
+      box.remove();
+      AP.data = AP.data || {};   // read the sheets again so the page shows what was written
+      try {
+        const got = await Promise.all(days.map(d => callSoc('api_dayTimes', d.key).then(r => [d.key, r && r.ok ? r.shifts || {} : null])));
+        got.forEach(([k, v]) => { if (v) AP.data[k] = v; });
+      } catch (e) {}
+      redraw();
+      if (failed.length) { confirmBox('Some changes did not sync', failed.join('. '), 'OK', 'dark', redraw); $('#cNo').onclick = redraw; }
+      else toast((list.length - failed.length) + ' shift' + (list.length === 1 ? '' : 's') + ' saved. ' + msg, 7000);
+    };
+    $('#apGo').onclick = go;
+    inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   };
 
   drawList();   // what it read last time shows right away; the sheets are read again every time it opens
@@ -2423,7 +2588,7 @@ function allPunches(st, back) {
   Promise.all(days.map(d => callSoc('api_dayTimes', d.key).then(r => { if (!r || !r.ok) throw new Error((r && r.msg) || 'not ok'); return [d.key, r.shifts || {}]; })))
     .then(list => { const o = {}; list.forEach(x => { o[x[0]] = x[1]; }); AP.data = o; AP.at = Date.now(); })
     .catch(() => { if (!was) AP.data = false; toast('Could not load every day. Try again.', 5000); })
-    .then(() => { if (AP.key !== key || !$('#apFull')) return; if (!AP.who) drawList(); else { const p = people().find(x => x.id === AP.who); if (p) drawPerson(p); } });
+    .then(() => { if (AP.key !== key || !$('#apFull') || AP.edit) return; redraw(); });
 }
 let setFrom = '';   // 'shot' when Shot O'clock's gear opened Settings: closing goes back to Shot O'clock
 function openSettings(from) {
