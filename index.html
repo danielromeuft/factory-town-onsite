@@ -295,7 +295,7 @@ button.ios-r:active,a.ios-r:active,label.ios-r:active{background:#e5e5ea}
 .apedbtns .bigset{min-height:52px;font-size:18px}
 .aperr{color:var(--red);font-weight:700;margin:10px 0 0}
 .apdiscard{display:block;width:100%;background:none;border:0;color:#ff3b30;font-size:16px;font-weight:600;padding:12px 0 2px}
-.apbar{padding:10px 18px calc(12px + env(safe-area-inset-bottom));background:#f2f2f7;border-top:1px solid #d1d1d6}
+.apbar{padding:22px 0 8px}
 .apbar .bigset{margin-top:0}
 .apconf{margin:22px 0 8px}
 .apconfd{text-align:center;font-size:18px;font-weight:800;color:#15803d;padding:10px 0 0}
@@ -676,7 +676,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '104.4';
+const APP_VERSION = '104.5';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -2412,7 +2412,7 @@ function allPunches(st, back) {
   const shell = (title, left, sub, body, search) => '<div class="apfull" id="apFull"><div class="apwrap"><div class="aphead">' + left +
     '<h2>' + esc(title) + '</h2><button id="apDone">Done</button></div>' + (sub ? '<div class="apsub">' + esc(sub) + '</div>' : '') +
     (search ? '<input class="apsearch" id="apQ" type="search" placeholder="Search names" autocomplete="off" value="' + esc(AP.q) + '">' : '') +
-    '<div class="apbody" id="apBody">' + body + '</div>' + syncBar() + '</div></div>';
+    '<div class="apbody" id="apBody">' + body + '</div></div></div>';
   const redraw = () => { if (!AP.who) drawList(); else { const p = people().find(x => x.id === AP.who); if (p) drawPerson(p, true); else drawList(); } };
   const wireCommon = () => {
     $('#apDone').onclick = () => {
@@ -2445,7 +2445,7 @@ function allPunches(st, back) {
     const sub = evName + (range ? ' · ' + range : '') + (AP.data ? ' · ' + worked + ' worked · ' + hrs(grand) + ' hrs in all' : '') + (okN ? ' · ' + okN + ' confirmed' : '');
     $('#modal').innerHTML = shell('All Punches', '', sub, legend +
       (AP.data === false ? '<div class="apmsg">Could not load the punches. Check the connection and open it again.</div>'
-        : '<div class="ios-g">' + (rows || '<div class="ios-r muted"><span class="l">Nobody matches.</span></div>') + '</div>'), true);
+        : '<div class="ios-g">' + (rows || '<div class="ios-r muted"><span class="l">Nobody matches.</span></div>') + '</div>' + syncBar()), true);
     wireCommon();
     const body = $('#apBody'); body.scrollTop = AP.y; body.onscroll = () => { AP.y = body.scrollTop; };
     const qi = $('#apQ');
