@@ -380,6 +380,15 @@ button.ios-r:active,a.ios-r:active,label.ios-r:active{background:#e5e5ea}
 .rpill.radd .ri{background:var(--brand)}
 .res-pic{margin:0 auto 10px;width:min(340px,100%);border-radius:24px;overflow:hidden;border:2px solid var(--line);background:var(--soft);min-height:180px;display:grid;place-items:center;color:var(--muted);font-weight:700}
 .res-pic img{width:100%;height:auto;display:block}
+.res-pic{position:relative}
+.res-pic.zoomable{cursor:zoom-in}
+.res-pic .pv-hint{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.62);color:#fff;font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;pointer-events:none}
+.pv{position:fixed;inset:0;z-index:200;background:#000;touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none}
+.pv img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;will-change:transform;-webkit-user-drag:none}
+.pv-x{position:absolute;right:16px;top:calc(16px + var(--safe-t));width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;z-index:2}
+.pv-x svg{stroke:#fff}
+.pv-t{position:absolute;left:16px;right:80px;top:calc(26px + var(--safe-t));color:#fff;font-weight:800;font-size:17px;z-index:2;text-shadow:0 1px 3px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-tip{position:absolute;left:50%;bottom:calc(22px + var(--safe-b, 0px));transform:translateX(-50%);color:#fff;background:rgba(255,255,255,.16);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:700;z-index:2;white-space:nowrap;transition:opacity .4s}
 .res-text{font-size:15px;color:var(--ink);background:var(--soft);border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin:8px 4px 2px;word-break:break-all;font-weight:600;text-align:left;max-height:120px;overflow:auto}
 .res-by{font-size:13px;color:var(--muted);margin-top:14px;font-weight:600}
 .ra-sheet .msub{margin-bottom:8px}
@@ -676,7 +685,7 @@ const TICKET_PARAM = (new URLSearchParams(location.search).get('t') || '').toUpp
 const LOGO = 'logo.png';
 const APP_URL = '';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyTyzc2jY-XwgvSQmlDlJhXqWg4mQsF7yR3dqCs23wvfTx1sCPBaMHWBQc2IM9-vlETWg/exec';
-const APP_VERSION = '104.5';
+const APP_VERSION = '104.6';
 const SET_PARAM = HOSTED ? new URLSearchParams(location.search).get('settings') || '' : '';   // Shot O'clock's gear: ./?settings=shot
 const BAND_PARAM = HOSTED ? Number(new URLSearchParams(location.search).get('band')) || 0 : 0;   // from a notification tap
 
@@ -3192,7 +3201,11 @@ function openResource(id) {
   const usePic = d => {
     resPics[r.id] = d;
     const box = $('#resPic');
-    if (box) box.innerHTML = '<img alt="" src="' + d + '">';
+    if (box) {   // 12/11 v106: tap the picture for a full-screen, pinch-to-zoom view (Daniel: ELS map too small to read)
+      box.innerHTML = '<img alt="" src="' + d + '"><span class="pv-hint">Tap to zoom</span>';
+      box.classList.add('zoomable');
+      box.onclick = () => photoViewer(d, r.name);
+    }
     fetch(d).then(x => x.blob()).then(b => { file = new File([b], resFileName(r) + '.jpg', { type: 'image/jpeg' }); }).catch(() => {});
   };
   if (pic) {
@@ -3222,6 +3235,83 @@ function openResource(id) {
       close(); toast('Removed.'); if (mode === 'res') renderResources(true); else if (mode === 'build' && bp.view === 'list') renderBuilder(true);
     }).catch(() => { b.disabled = false; b.textContent = 'Remove'; rmArmed = false; b.classList.remove('red'); toast('No connection. Try again.'); });
   };
+}
+
+/* 12/11 v106: full-screen photo viewer. The page turns off the browser's own pinch zoom (viewport
+ * maximum-scale=1), so this does it: pinch or double-tap to zoom (up to 6x the fit size), drag to move,
+ * double-tap again to fit, X or Escape to close. Sits above #modal so the resource pop-up stays open. */
+function photoViewer(src, title) {
+  const old = document.getElementById('pv'); if (old) old.remove();
+  const ov = document.createElement('div');
+  ov.className = 'pv'; ov.id = 'pv';
+  ov.innerHTML = '<div class="pv-t">' + esc(title || '') + '</div><button class="pv-x" aria-label="Close">' + I.x + '</button>' +
+    '<img alt="" draggable="false"><div class="pv-tip">Pinch or double-tap to zoom</div>';
+  document.body.appendChild(ov);
+  const img = ov.querySelector('img'), tip = ov.querySelector('.pv-tip');
+  let W = 0, H = 0, fit = 1, s = 1, x = 0, y = 0;
+  const pts = new Map();
+  let start = null, lastTap = 0, moved = false;
+  const vw = () => ov.clientWidth, vh = () => ov.clientHeight;
+  const clamp = () => {
+    const sw = W * s, sh = H * s;
+    x = sw <= vw() ? (vw() - sw) / 2 : Math.min(0, Math.max(vw() - sw, x));
+    y = sh <= vh() ? (vh() - sh) / 2 : Math.min(0, Math.max(vh() - sh, y));
+  };
+  const draw = anim => {
+    clamp();
+    img.style.transition = anim ? 'transform .22s ease' : 'none';
+    img.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+  };
+  const reset = anim => { fit = Math.min(vw() / W, vh() / H); s = fit; x = 0; y = 0; draw(anim); };
+  const zoomAt = (ns, cx, cy, anim) => {
+    ns = Math.max(fit, Math.min(fit * 6, ns));
+    x = cx - (cx - x) * (ns / s); y = cy - (cy - y) * (ns / s); s = ns; draw(anim);
+  };
+  img.onload = () => { W = img.naturalWidth; H = img.naturalHeight; img.style.width = W + 'px'; img.style.height = H + 'px'; reset(false); };
+  img.src = src;
+  const close = () => { window.removeEventListener('resize', onResize); document.removeEventListener('keydown', onKey); ov.remove(); };
+  const onResize = () => { if (W) reset(false); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  window.addEventListener('resize', onResize);
+  document.addEventListener('keydown', onKey);
+  ov.querySelector('.pv-x').onclick = e => { e.stopPropagation(); close(); };
+  setTimeout(() => { tip.style.opacity = '0'; }, 2500);
+  const pair = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; };
+  ov.addEventListener('pointerdown', e => {
+    if (e.target.closest('.pv-x')) return;
+    try { ov.setPointerCapture(e.pointerId); } catch (_) {}
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    moved = false;
+    start = pts.size === 2 ? Object.assign(pair(), { s, x, y }) : { px: e.clientX, py: e.clientY, x, y };
+  });
+  ov.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId) || !start) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size >= 2 && start.d) {
+      const p = pair(), ns = Math.max(fit * 0.85, Math.min(fit * 6, start.s * p.d / start.d));
+      x = p.cx - (start.cx - start.x) * (ns / start.s); y = p.cy - (start.cy - start.y) * (ns / start.s); s = ns;
+      moved = true; draw(false);
+    } else if (pts.size === 1 && start.px != null) {
+      const dx = e.clientX - start.px, dy = e.clientY - start.py;
+      if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+      x = start.x + dx; y = start.y + dy; draw(false);
+    }
+  });
+  const up = e => {
+    if (!pts.has(e.pointerId)) return;
+    const p = pts.get(e.pointerId);
+    pts.delete(e.pointerId);
+    if (s < fit) reset(true);
+    if (pts.size === 1) { const q = [...pts.values()][0]; start = { px: q.x, py: q.y, x, y }; moved = true; return; }
+    start = null;
+    if (moved || e.type === 'pointercancel') return;
+    const now = Date.now();
+    if (now - lastTap < 320) { lastTap = 0; if (s > fit * 1.05) reset(true); else zoomAt(fit * 2.5, p.x, p.y, true); }
+    else lastTap = now;
+  };
+  ov.addEventListener('pointerup', up);
+  ov.addEventListener('pointercancel', up);
+  ov.addEventListener('wheel', e => { e.preventDefault(); zoomAt(s * Math.exp(-e.deltaY / 300), e.clientX, e.clientY, false); }, { passive: false });
 }
 
 /* ---- Add a resource (leads) ----
